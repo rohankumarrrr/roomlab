@@ -48,6 +48,7 @@ function audit(least) {
     for (const z of parts.slice(i + 1)) { const b = box(z); if (!e.contains(z) && !(e.matches('.lampbtn') && z.matches('.lampbtn') && apart(a, b)) && a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) found.push(`overlap: ${name(e)} and ${name(z)}`); }
   }
   if (document.documentElement.scrollWidth > innerWidth + 1) found.push('the page scrolls sideways');
+  for (const e of root.querySelectorAll('*')) if (/auto|scroll/.test(getComputedStyle(e).overflowX) && e.scrollWidth > e.clientWidth + 1 && shown(e) && !e.parentElement.classList.contains('sideways')) tell('scrolls sideways, and a mouse wheel can’t move it', e);
   if (root.querySelector('button button, button a, a button, button input, button [role=button]')) found.push('a control sits inside another');
   const filled = [...root.querySelectorAll('.b.pri')].filter(e => shown(e) && seen(e)?.share > 0.5);
   if (filled.length > 1) found.push(`${filled.length} filled buttons at once: ${filled.map(e => e.innerText.trim() || e.getAttribute('aria-label')).join(' and ')}`);

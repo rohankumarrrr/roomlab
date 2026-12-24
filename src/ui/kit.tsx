@@ -1,5 +1,5 @@
-import { useEffect, useId, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
+import type { HTMLAttributes, ReactNode } from 'react';
 
 export const hush = (e: React.KeyboardEvent) => { if (e.key !== 'Escape' && !(e.metaKey || e.ctrlKey)) e.stopPropagation(); };
 
@@ -52,6 +52,43 @@ export function Seg<T extends string | number>({ value, options, onChange, full,
   return (
     <div className={`seg${full ? ' full' : ''}`} role="radiogroup" aria-label={label} ref={ref} onKeyDown={key}>
       {options.map(([v, text], i) => <button key={String(v)} type="button" role="radio" aria-checked={v === value} tabIndex={v === value || (none && i === 0) ? 0 : -1} title={hints ? hints[i] : undefined} className={v === value ? 'on' : ''} onClick={() => onChange(v)}>{text}</button>)}
+    </div>
+  );
+}
+
+const WHEEL_LINE = 16, PAGE = 0.8, SLACK = 1;
+export function Sideways({ className = '', startOver, children, ...rest }: HTMLAttributes<HTMLDivElement> & { startOver?: string }) {
+  const frame = useRef<HTMLDivElement>(null), row = useRef<HTMLDivElement>(null), [at, setAt] = useState({ over: false, left: false, right: false });
+  const look = useCallback(() => {
+    const f = frame.current, r = row.current;
+    if (!f || !r) return;
+    const bleed = parseFloat(getComputedStyle(r).paddingLeft) * 2, over = r.scrollWidth > f.clientWidth + bleed + SLACK;
+    const left = over && r.scrollLeft > SLACK, right = over && r.scrollLeft < r.scrollWidth - r.clientWidth - SLACK;
+    setAt(was => (was.over === over && was.left === left && was.right === right ? was : { over, left, right }));
+  }, []);
+  useLayoutEffect(look);
+  useEffect(() => { row.current?.scrollTo({ left: 0 }); }, [startOver]);
+  useEffect(() => {
+    const f = frame.current, r = row.current;
+    if (!f || !r) return;
+    const wheel = (e: WheelEvent) => {
+      if (e.ctrlKey || Math.abs(e.deltaX) >= Math.abs(e.deltaY)) return;
+      const was = r.scrollLeft;
+      r.scrollLeft += e.deltaY * (e.deltaMode === WheelEvent.DOM_DELTA_LINE ? WHEEL_LINE : e.deltaMode === WheelEvent.DOM_DELTA_PAGE ? r.clientWidth : 1);
+      if (r.scrollLeft !== was) e.preventDefault();
+    };
+    const sized = new ResizeObserver(look);
+    sized.observe(f); sized.observe(r);
+    f.addEventListener('wheel', wheel, { passive: false });
+    return () => { sized.disconnect(); f.removeEventListener('wheel', wheel); };
+  }, [look]);
+  const behavior = () => (window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
+  const arrow = (way: -1 | 1) => <button type="button" className="b ic sec nudge" tabIndex={-1} disabled={way < 0 ? !at.left : !at.right} aria-label={way < 0 ? 'Show what’s to the left' : 'Show what’s to the right'} onMouseDown={e => e.preventDefault()} onClick={() => { const r = row.current; r?.scrollBy({ left: way * r.clientWidth * PAGE, behavior: behavior() }); }}><Ico name={way < 0 ? 'back' : 'next'} s /></button>;
+  return (
+    <div className="sideways" ref={frame} data-left={at.left || undefined} data-right={at.right || undefined}>
+      {at.over && arrow(-1)}
+      <div {...rest} className={`scrolls ${className}`} ref={row} onScroll={look} onClick={e => (e.target as Element).closest('button')?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: behavior() })}>{children}</div>
+      {at.over && arrow(1)}
     </div>
   );
 }

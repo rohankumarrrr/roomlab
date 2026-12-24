@@ -182,17 +182,22 @@ a.b { color: var(--text); }
 .trayhead > .h3:empty { display: none; }
 .trayhead > .field { flex: 0 1 13rem; min-width: 7rem; }
 .trayhead > .field.g { flex: 1 1 0; }
+.furnish .trayhead > .field { flex-basis: 9.5rem; }
 .traybody { flex: 1 1 0; min-height: 0; display: flex; flex-direction: column; gap: .5rem; }
 .deep > .traybody { flex: 0 1 auto; }
 .deep > .traybody { overflow-y: auto; overscroll-behavior: contain; padding: .25rem .25rem 1.25rem; margin: 0 -.25rem -.75rem; -webkit-mask: var(--more); mask: var(--more); }
 .row.foot { gap: .5rem; flex: none; }
 .row.foot .b { flex: 1 1 0; max-width: none; min-width: 0; }
-.scrolls { display: flex; gap: .375rem; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
+.sideways { --fade-left: 0rem; --fade-right: 0rem; display: flex; align-items: center; gap: .5rem; flex: 1 1 0; min-width: 0; min-height: 0; }
+.sideways[data-left] { --fade-left: 1.5rem; }
+.sideways[data-right] { --fade-right: 1.5rem; }
+.scrolls { display: flex; align-self: stretch; flex: 1 1 0; min-width: 0; gap: .375rem; padding: .25rem; margin: -.25rem; overflow-x: auto; overscroll-behavior-x: contain; scroll-padding-inline: 1.75rem; scrollbar-width: none; -webkit-mask: linear-gradient(90deg, transparent, #000 var(--fade-left) calc(100% - var(--fade-right)), transparent); mask: linear-gradient(90deg, transparent, #000 var(--fade-left) calc(100% - var(--fade-right)), transparent); }
 .scrolls::-webkit-scrollbar { display: none; }
+.traybody:has(> .sideways) { padding: .25rem; margin: -.25rem; }
+.phone .nudge, .phone-flat .nudge { display: none; }
+@media (hover: none) { .nudge { display: none; } }
 .chips { display: flex; gap: .125rem; min-width: 0; }
-.chips.scrolls { -webkit-mask: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent); mask: linear-gradient(90deg, #000 calc(100% - 1.5rem), transparent); padding-inline-end: 1.5rem; }
-.tiles, .options, .cards { flex: 1 1 0; min-height: 0; }
-.tiles { margin: 0 -.75rem -.25rem; padding: .125rem 1.5rem .25rem .75rem; -webkit-mask: linear-gradient(90deg, transparent, #000 .75rem calc(100% - 2rem), transparent); mask: linear-gradient(90deg, transparent, #000 .75rem calc(100% - 2rem), transparent); }
+.furnish .chips .b { padding-inline: .625rem; }
 .tile { display: flex; flex-direction: column; flex: 0 0 8rem; min-width: 0; padding: .375rem; border-radius: .875rem; text-align: start; background: var(--faint); color: var(--text); }
 .tile[draggable=true] { cursor: grab; }
 .tile .likeness { flex: 1 1 0; min-height: 0; width: 100%; height: auto; margin-bottom: .25rem; }

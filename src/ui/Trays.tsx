@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
 import { HOME } from '../home';
 import { CATALOG, fromEntry, KIND_LABEL } from '../model/catalog';
@@ -15,7 +15,7 @@ import { activeOf, useStore } from '../store';
 import type { Target, Undo } from '../store';
 import { dragsPiece } from '../three/InRoom';
 import { addToRoom } from '../three/stage';
-import { Color, Ico, Num, Seg, Slider, Switch } from './kit';
+import { Color, Ico, Num, Seg, Sideways, Slider, Switch } from './kit';
 import { ProductForm } from './Link';
 import { fitOf, pluralOf, sizeOf, themesFor, versus } from './options';
 import type { Option } from './options';
@@ -43,11 +43,10 @@ function Tile({ e }: { e: Entry }) {
 
 export function Furnish() {
   const design = useStore(s => s.design), deep = useStore(s => s.deep), arrangeVines = useStore(s => s.arrangeVines), sc = activeOf(design), phone = useOnPhone();
-  const [q, setQ] = useState(''), [group, setGroup] = useState('All'), row = useRef<HTMLDivElement>(null), find = q.trim().toLowerCase();
+  const [q, setQ] = useState(''), [group, setGroup] = useState('All'), find = q.trim().toLowerCase();
   const hasIvy = CATALOG.some(c => c.kind === 'vines' && c.group === 'Yours') || sc.objects.some(o => o.kind === 'vines');
   const chips = ['All', ...GROUPS, ...(hasIvy ? ['Hang the ivy'] : [])];
   const list = CATALOG.filter(c => (find ? `${c.label} ${c.group} ${KIND_LABEL[c.kind]} ${c.note || ''}`.toLowerCase().includes(find) : group === 'All' || c.group === group));
-  useEffect(() => { row.current?.scrollTo({ left: 0 }); }, [group, find]);
   if (deep) return (
     <Tray name="Add from a link" className="deep" head={<><Back to="Furnish" />{phone ? <span className="g" /> : <h2 className="h3 g">Add something you’ve found</h2>}<Close /></>}><ProductForm backed onDone={() => act({ do: 'deep', on: false })} /></Tray>
   );
@@ -56,12 +55,12 @@ export function Furnish() {
     <Tray name="Furnish" className="furnish" head={
       <>
         <label className="field find"><Ico name="search" s /><input value={q} placeholder="Find a piece" aria-label="Find a piece" onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key !== 'Escape' || q) e.stopPropagation(); if (e.key === 'Escape') setQ(''); }} /></label>
-        <div className="chips scrolls g" role="group" aria-label="Kinds of piece">{chips.map(c => <button key={c} type="button" className={`b${!find && group === c ? ' lens' : ''}`} aria-pressed={!find && group === c} onClick={() => { setGroup(c); setQ(''); }}>{c}</button>)}</div>
+        <Sideways className="chips" role="group" aria-label="Kinds of piece">{chips.map(c => <button key={c} type="button" className={`b${!find && group === c ? ' lens' : ''}`} aria-pressed={!find && group === c} onClick={() => { setGroup(c); setQ(''); }}>{c}</button>)}</Sideways>
         {!phone && <button type="button" className="b sec" onClick={() => act({ do: 'deep', on: true })}><Ico name="link" s />Add from a link</button>}
         <Close />
       </>
     }>
-      <div className="tiles scrolls" ref={row}>
+      <Sideways className="tiles" startOver={`${group} ${find}`}>
         {phone && !ivy && <button type="button" className="tile ghost" onClick={() => act({ do: 'deep', on: true })}><Ico name="link" /><b>Add from a link</b></button>}
         {ivy ? (
           <>
@@ -73,7 +72,7 @@ export function Furnish() {
           </>
         ) : list.map(e => <Tile key={e.id} e={e} />)}
         {!ivy && !list.length && <p className="none">Nothing called “{q.trim()}”. Use “Anything (a box)” and type its size, or <button type="button" className="ln" onClick={() => act({ do: 'deep', on: true })}>add it yourself</button>.</p>}
-      </div>
+      </Sideways>
     </Tray>
   );
 }
@@ -111,10 +110,10 @@ export function TryOthers() {
         {!phone && buttons}
       </>
     } foot={phone && buttons}>
-      <div className="options scrolls" role="radiogroup" aria-label={theme.name}>
+      <Sideways className="options" role="radiogroup" aria-label={theme.name}>
         {[...theme.options].sort((a, b) => +(b.id === start?.id) - +(a.id === start?.id)).map(x => <Choice key={x.id} o={x} was={start?.price ?? null} note={x.id === start?.id ? '' : fits.get(x.id) || ''} />)}
         {!theme.locked && !sc.reference && <button type="button" className="option ghost" onClick={() => act({ do: 'deep', on: true })}><Ico name="link" />Add from a link</button>}
-      </div>
+      </Sideways>
     </Tray>
   );
 }
@@ -279,7 +278,7 @@ export function CompareTray() {
         {!phone && buttons}
       </>
     } foot={phone && buttons}>
-      <div className="cards scrolls n">{seen.map(c => <div key={c.label} className="card"><span className="m">{c.label}</span><span className="el"><span className="dim">{c.from} → </span><b className={c.better ? 'good' : 'w'}>{c.to}</b></span></div>)}</div>
+      <Sideways className="cards n">{seen.map(c => <div key={c.label} className="card"><span className="m">{c.label}</span><span className="el"><span className="dim">{c.from} → </span><b className={c.better ? 'good' : 'w'}>{c.to}</b></span></div>)}</Sideways>
     </Tray>
   );
 }

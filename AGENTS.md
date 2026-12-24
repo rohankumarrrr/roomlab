@@ -16,6 +16,7 @@ Each rule is here because the mistake it stops has happened.
 | A component is declared at the top level of its file. | A colour picker closed on every pick, because it was a new component on every render. | `component-in-render` |
 | A check waits for the thing it checks, with `scripts/wait.mjs`, never for a fixed time. | Checks failed on a busy computer with the app working. | `timed-wait` |
 | Text has at least 4.5:1 contrast. Every control has a name and is at least 24 px, or 44 px on a phone. At most one button is filled. | All of them, in the first version. | `scripts/ux/sweep.mjs` |
+| A row that scrolls sideways is a `Sideways`, from `src/ui/kit.tsx`. | Four rows could be moved along with a trackpad and with nothing else. | `scripts/ux/sweep.mjs`, and `scripts/ux/rows.mjs` with a real wheel |
 | Once saving settles, the design file holds the latest edit, or the page says Not saved. | A failed save showed a passing message and was forgotten. | `scripts/models/saving.mjs` |
 | Another site's page can't call the server, and the product reader opens only public pages, also after a redirect. | `http://[::ffff:127.0.0.1]/` got past the first version. | `scripts/models/server.mjs` |
 | The server binds `127.0.0.1` with `strictPort: true`. | Vite moved to another port and left a proxy answering 502. | `vite-bind` |
