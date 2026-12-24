@@ -1,0 +1,43 @@
+{
+  "name": "roomlab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "description": "Plan a real room in 3D: furnish it, paint it, light it, and see what fits.",
+  "homepage": "https://rohankumarrrr.github.io/roomlab/",
+  "repository": "github:rohankumarrrr/roomlab",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build --mode hosted",
+    "preview": "vite preview",
+    "check": "tsc --noEmit && node scripts/rules.mjs && node scripts/models/run.mjs --quick",
+    "prove": "node scripts/models/run.mjs",
+    "check:window": "node scripts/ux.mjs scripts/ux/checks.mjs shots"
+  },
+  "dependencies": {
+    "@react-three/drei": "^10.7.9",
+    "@react-three/fiber": "^9.8.2",
+    "immer": "^11.2.10",
+    "n8ao": "^2.1.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "three": "^0.187.0",
+    "three-gpu-pathtracer": "^0.0.28",
+    "three-mesh-bvh": "^0.9.18",
+    "zustand": "^5.1.0"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@types/three": "^0.187.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "playwright-core": "^1.65.1",
+    "rolldown": "~1.2.18",
+    "typescript": "^7.0.2",
+    "vite": "^8.3.8"
+  }
+}

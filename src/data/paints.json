@@ -1,0 +1,129 @@
+{
+ "brand": "",
+ "store": "",
+ "priced": "rough US ones, for planning",
+ "tiers": [
+  {
+   "id": "good",
+   "name": "Good",
+   "gal": 35
+  },
+  {
+   "id": "better",
+   "name": "Better",
+   "gal": 50
+  },
+  {
+   "id": "best",
+   "name": "Best",
+   "gal": 75
+  }
+ ],
+ "usual": "better",
+ "sample": 6,
+ "supplies": [
+  {
+   "name": "Roller and tray",
+   "price": 20
+  },
+  {
+   "name": "2″ angled brush",
+   "price": 8
+  },
+  {
+   "name": "Painter’s tape, 2 rolls",
+   "price": 15
+  },
+  {
+   "name": "Drop cloth",
+   "price": 20
+  },
+  {
+   "name": "Spackle",
+   "price": 5
+  },
+  {
+   "name": "Sanding sponge",
+   "price": 4
+  }
+ ],
+ "colors": [
+  {"name": "Fresh plaster", "hex": "#F7F5EF", "family": "white", "lrvEstimated": 91},
+  {"name": "Clean sheet", "hex": "#F6F7F5", "family": "white", "lrvEstimated": 93},
+  {"name": "Oat milk", "hex": "#F1ECDF", "family": "white", "lrvEstimated": 84},
+  {"name": "Porcelain", "hex": "#EEF0EE", "family": "white", "lrvEstimated": 87},
+  {"name": "Candlewax", "hex": "#F3EAD6", "family": "white", "lrvEstimated": 83},
+  {"name": "Seashell", "hex": "#F2E8E1", "family": "white", "lrvEstimated": 82},
+  {"name": "First frost", "hex": "#E9EFF1", "family": "white", "lrvEstimated": 85},
+  {"name": "Paper lantern", "hex": "#F5EEDC", "family": "white", "lrvEstimated": 86},
+  {"name": "Linen shirt", "hex": "#E3DACB", "family": "neutral", "lrvEstimated": 71},
+  {"name": "Dry sand", "hex": "#D9CBB4", "family": "neutral", "lrvEstimated": 61},
+  {"name": "Biscuit", "hex": "#CFBDA0", "family": "neutral", "lrvEstimated": 52},
+  {"name": "Mushroom", "hex": "#BFB2A3", "family": "neutral", "lrvEstimated": 46},
+  {"name": "Driftwood", "hex": "#A99A88", "family": "neutral", "lrvEstimated": 33},
+  {"name": "Hazel", "hex": "#94826E", "family": "neutral", "lrvEstimated": 23},
+  {"name": "Cardboard", "hex": "#BFA684", "family": "neutral", "lrvEstimated": 40},
+  {"name": "Clay cup", "hex": "#B89F8B", "family": "neutral", "lrvEstimated": 37},
+  {"name": "Truffle", "hex": "#7F7063", "family": "neutral", "lrvEstimated": 17},
+  {"name": "Overcast", "hex": "#D7D8D6", "family": "gray", "lrvEstimated": 68},
+  {"name": "Pigeon", "hex": "#C3C5C4", "family": "gray", "lrvEstimated": 56},
+  {"name": "Soft pebble", "hex": "#BEB6AC", "family": "gray", "lrvEstimated": 47},
+  {"name": "Wet stone", "hex": "#A6A5A0", "family": "gray", "lrvEstimated": 38},
+  {"name": "Tin roof", "hex": "#94989A", "family": "gray", "lrvEstimated": 31},
+  {"name": "Heron", "hex": "#838B90", "family": "gray", "lrvEstimated": 25},
+  {"name": "Pavement", "hex": "#777674", "family": "gray", "lrvEstimated": 18},
+  {"name": "Slate tile", "hex": "#646B70", "family": "gray", "lrvEstimated": 14},
+  {"name": "Graphite stick", "hex": "#52565A", "family": "gray", "lrvEstimated": 9},
+  {"name": "Sky blue", "hex": "#9DB8D8", "family": "blue", "lrvEstimated": 46},
+  {"name": "Morning haze", "hex": "#CBD9E4", "family": "blue", "lrvEstimated": 68},
+  {"name": "Washed denim", "hex": "#8CA3BC", "family": "blue", "lrvEstimated": 35},
+  {"name": "Swimming lane", "hex": "#7FB2CC", "family": "blue", "lrvEstimated": 41},
+  {"name": "Cornflower", "hex": "#7D95C9", "family": "blue", "lrvEstimated": 30},
+  {"name": "Harbor", "hex": "#55738F", "family": "blue", "lrvEstimated": 16},
+  {"name": "Blueprint paper", "hex": "#3F6090", "family": "blue", "lrvEstimated": 11},
+  {"name": "Ink wash", "hex": "#38506E", "family": "blue", "lrvEstimated": 8},
+  {"name": "Rainy evening", "hex": "#5E7286", "family": "blue", "lrvEstimated": 16},
+  {"name": "Pale moss", "hex": "#CFD6BE", "family": "green", "lrvEstimated": 65},
+  {"name": "Sage leaf", "hex": "#A9B59C", "family": "green", "lrvEstimated": 44},
+  {"name": "Garden glove", "hex": "#93A583", "family": "green", "lrvEstimated": 35},
+  {"name": "Pear skin", "hex": "#BAC48B", "family": "green", "lrvEstimated": 52},
+  {"name": "Fern", "hex": "#6F8A62", "family": "green", "lrvEstimated": 22},
+  {"name": "Olive jar", "hex": "#7E7F55", "family": "green", "lrvEstimated": 20},
+  {"name": "Bay leaf", "hex": "#5F6E56", "family": "green", "lrvEstimated": 14},
+  {"name": "Pine shade", "hex": "#435A4A", "family": "green", "lrvEstimated": 9},
+  {"name": "Cactus", "hex": "#7FA08A", "family": "green", "lrvEstimated": 31},
+  {"name": "Sea glass", "hex": "#BFD8D1", "family": "teal", "lrvEstimated": 65},
+  {"name": "Mint tea", "hex": "#A3C9BC", "family": "teal", "lrvEstimated": 53},
+  {"name": "Shallow water", "hex": "#7DB3B0", "family": "teal", "lrvEstimated": 40},
+  {"name": "Verdigris", "hex": "#5C9A94", "family": "teal", "lrvEstimated": 28},
+  {"name": "Kingfisher", "hex": "#2F7F86", "family": "teal", "lrvEstimated": 18},
+  {"name": "Deep pool", "hex": "#28646B", "family": "teal", "lrvEstimated": 11},
+  {"name": "Spruce", "hex": "#30545A", "family": "teal", "lrvEstimated": 8},
+  {"name": "Lilac dust", "hex": "#D9D0E0", "family": "purple", "lrvEstimated": 65},
+  {"name": "Lavender soap", "hex": "#BFB2D3", "family": "purple", "lrvEstimated": 48},
+  {"name": "Dusk", "hex": "#9C8FB5", "family": "purple", "lrvEstimated": 30},
+  {"name": "Wisteria", "hex": "#A58FC6", "family": "purple", "lrvEstimated": 32},
+  {"name": "Heather", "hex": "#8B7597", "family": "purple", "lrvEstimated": 20},
+  {"name": "Plum skin", "hex": "#6A4C6D", "family": "purple", "lrvEstimated": 9},
+  {"name": "Violet hour", "hex": "#5D4F8A", "family": "purple", "lrvEstimated": 10},
+  {"name": "Fig", "hex": "#573F55", "family": "purple", "lrvEstimated": 6},
+  {"name": "Rose petal", "hex": "#E7C6C0", "family": "warm", "lrvEstimated": 61},
+  {"name": "Peach fuzz", "hex": "#EEC9AE", "family": "warm", "lrvEstimated": 63},
+  {"name": "Butter", "hex": "#F0DC9C", "family": "warm", "lrvEstimated": 72},
+  {"name": "Honey", "hex": "#DDB05F", "family": "warm", "lrvEstimated": 47},
+  {"name": "Terracotta", "hex": "#BE7350", "family": "warm", "lrvEstimated": 24},
+  {"name": "Adobe", "hex": "#CB9276", "family": "warm", "lrvEstimated": 35},
+  {"name": "Brick path", "hex": "#9C4F3E", "family": "warm", "lrvEstimated": 13},
+  {"name": "Dried rose", "hex": "#B57A78", "family": "warm", "lrvEstimated": 25},
+  {"name": "Mustard seed", "hex": "#BE9237", "family": "warm", "lrvEstimated": 32},
+  {"name": "Rust", "hex": "#9A5B34", "family": "warm", "lrvEstimated": 15},
+  {"name": "Night sky", "hex": "#232B3D", "family": "dark", "lrvEstimated": 2},
+  {"name": "Black tea", "hex": "#33291F", "family": "dark", "lrvEstimated": 2},
+  {"name": "Charcoal stick", "hex": "#33363A", "family": "dark", "lrvEstimated": 4},
+  {"name": "Forest floor", "hex": "#28362C", "family": "dark", "lrvEstimated": 3},
+  {"name": "Aubergine", "hex": "#38283A", "family": "dark", "lrvEstimated": 3},
+  {"name": "Oxblood", "hex": "#54262A", "family": "dark", "lrvEstimated": 3},
+  {"name": "Deep sea", "hex": "#1D3B45", "family": "dark", "lrvEstimated": 4},
+  {"name": "Soot", "hex": "#262527", "family": "dark", "lrvEstimated": 2}
+ ]
+}

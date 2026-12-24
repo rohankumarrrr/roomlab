@@ -1,0 +1,207 @@
+{
+ "version": 1,
+ "room": {
+  "width": 131,
+  "depth": 134,
+  "measuredWidth": 130,
+  "measuredDepth": 134,
+  "wallHeight": 92.5,
+  "crown": 4,
+  "baseboard": 3,
+  "baseboardT": 0.5,
+  "tol": 1,
+  "window": { "fromLeft": 26.5, "fromRight": 27, "outer": 77.5, "opening": 72.5, "bottom": 21.5, "height": 57 },
+  "closet": { "fromRight": 8, "toLeft": 47, "outer": 76, "opening": 70.5, "top": 10, "depth": 24, "open": 0.7 },
+  "door": { "outer": 37.5, "opening": 32, "top": 10, "openDeg": 89, "gap": 9 },
+  "facingKnown": true,
+  "floor": "#c9b89f",
+  "fan": { "drop": 6, "blade": 15.5, "hub": 5.5 },
+  "person": 67,
+  "facing": 140,
+  "lat": 40
+ },
+ "scenarios": [
+  {
+   "id": "today",
+   "name": "Today",
+   "reference": true,
+   "objects": [
+    { "id": "t1", "kind": "bed", "name": "Queen bed", "w": 63, "d": 84, "h": 25, "x": 88.5, "z": 71.5, "rot": 270, "props": { "base": "storage", "legH": 7, "frame": "#3a2a22", "headboard": 52, "headStyle": "framed", "headColor": "#3b2a24", "mattress": 11, "sheet": "#aeb3c2", "duvet": "#27304a", "pillow": "#a3a8b9", "pillows": 2, "throw": "#b8a886", "shams": 2 } },
+    { "id": "t2", "kind": "nightstand", "name": "Nightstand, window side", "w": 24, "d": 15.5, "h": 24, "x": 122.75, "z": 27.5, "rot": 270, "props": { "color": "#3a2a22", "drawers": 2, "legH": 0 } },
+    { "id": "t3", "kind": "nightstand", "name": "Nightstand, closet side", "w": 24, "d": 15.5, "h": 24, "x": 122.75, "z": 115.5, "rot": 270, "props": { "color": "#3a2a22", "drawers": 2, "legH": 0 } },
+    { "id": "t4", "kind": "desk", "name": "Desk", "w": 47, "d": 24, "h": 30, "x": 12.5, "z": 26, "rot": 90, "props": { "color": "#1d1b1c" } },
+    { "id": "t5", "kind": "box", "name": "Turntable", "w": 17, "d": 14, "h": 5, "x": 120.717, "z": 30.986, "rot": 270, "props": { "color": "#1b1b1d" }, "on": "t2" },
+    { "id": "t6", "kind": "lamp", "name": "Bedside lamp", "w": 5, "d": 5, "h": 16, "x": 124, "z": 110, "rot": 0, "props": { "color": "#b9bcc2", "on": false }, "on": "t3" },
+    { "id": "t7", "kind": "chair", "name": "Chair", "w": 27, "d": 27, "h": 44, "x": 44, "z": 20, "rot": 70, "props": { "color": "#1c1c1f" } },
+    { "id": "t8", "kind": "monitor", "name": "Screen", "w": 29, "d": 8, "h": 19, "x": 7, "z": 22, "rot": 90, "props": { "panelH": 16.5 }, "on": "t4" },
+    { "id": "t9", "kind": "laptop", "name": "Laptop", "w": 12.3, "d": 9, "h": 9, "x": 12, "z": 40, "rot": 110, "props": { "stand": 0 }, "on": "t4" },
+    { "id": "t10", "kind": "lamp", "name": "Desk lamp", "w": 6, "d": 6, "h": 18, "x": 5, "z": 46, "rot": 90, "props": { "color": "#b9bcc2", "on": false }, "on": "t4" },
+    { "id": "t11", "kind": "art", "name": "No Stylist Tour poster", "w": 12, "d": 0.15, "h": 18, "x": 0, "z": 0, "rot": 0, "wall": "right", "u": 36, "v": 72.8, "props": { "color": "#2b2b30", "border": 0, "image": "/posters/nostylist.jpg" } },
+    { "id": "t12", "kind": "art", "name": "The Big Steppers Tour poster", "w": 18, "d": 0.15, "h": 24, "x": 0, "z": 0, "rot": 0, "wall": "right", "u": 52, "v": 69.9, "props": { "color": "#2b2b30", "border": 0, "image": "/posters/bigsteppers.jpg" } },
+    { "id": "t13", "kind": "art", "name": "Man on the Moon II print", "w": 19.75, "d": 0.15, "h": 19.75, "x": 0, "z": 0, "rot": 0, "wall": "right", "u": 72.1, "v": 71.6, "props": { "color": "#2b2b30", "border": 0, "image": "/posters/motm.jpg" } },
+    { "id": "t14", "kind": "art", "name": "IGOR print", "w": 12, "d": 0.15, "h": 12, "x": 0, "z": 0, "rot": 0, "wall": "right", "u": 89.1, "v": 75.6, "props": { "color": "#2b2b30", "border": 0, "image": "/posters/igor.jpg" } },
+    { "id": "t15", "kind": "art", "name": "The College Dropout print", "w": 12, "d": 0.15, "h": 12, "x": 0, "z": 0, "rot": 0, "wall": "right", "u": 89.1, "v": 63.1, "props": { "color": "#2b2b30", "border": 0, "image": "/posters/bear.jpg" } },
+    { "id": "t16", "kind": "art", "name": "Across the Spider-Verse poster", "w": 22.375, "d": 0.15, "h": 34, "x": 0, "z": 0, "rot": 0, "wall": "right", "u": 106.9, "v": 65.4, "props": { "color": "#2b2b30", "border": 0, "image": "/posters/spiderverse.jpg" } },
+    { "id": "t17", "kind": "art", "name": "Vinyl: Reachin’ Up (The Pimps of Joytime)", "w": 12.375, "d": 0.3, "h": 12.375, "x": 0, "z": 0, "rot": 0, "wall": "left", "u": 76, "v": 62, "props": { "color": "#2b2b30", "border": 0, "image": "/posters/lp-reachin-up.jpg", "vinyl": true } },
+    { "id": "t18", "kind": "art", "name": "Vinyl: Going to a Go-Go (The Miracles)", "w": 12.375, "d": 0.3, "h": 12.375, "x": 0, "z": 0, "rot": 0, "wall": "left", "u": 92, "v": 62, "props": { "color": "#2b2b30", "border": 0, "image": "/posters/lp-going-to-a-go-go.jpg", "vinyl": true } },
+    { "id": "t19", "kind": "art", "name": "Vinyl: Donuts (J Dilla)", "w": 12.375, "d": 0.3, "h": 12.375, "x": 0, "z": 0, "rot": 0, "wall": "left", "u": 108, "v": 62, "props": { "color": "#2b2b30", "border": 0, "image": "/posters/lp-donuts.jpg", "vinyl": true } },
+    { "id": "t20", "kind": "art", "name": "Vinyl: The College Dropout (Kanye West)", "w": 12.375, "d": 0.3, "h": 12.375, "x": 0, "z": 0, "rot": 0, "wall": "left", "u": 124, "v": 62, "props": { "color": "#2b2b30", "border": 0, "image": "/posters/lp-college-dropout.jpg", "vinyl": true } },
+    { "id": "t21", "kind": "wallShelf", "name": "Shelf", "w": 16, "d": 5, "h": 1.2, "x": 0, "z": 0, "rot": 0, "wall": "right", "u": 9, "v": 58.9, "props": { "color": "#f2f0ea" } },
+    { "id": "t22", "kind": "wallShelf", "name": "Shelf", "w": 16, "d": 5, "h": 1.2, "x": 0, "z": 0, "rot": 0, "wall": "right", "u": 9, "v": 44.9, "props": { "color": "#f2f0ea" } }
+   ],
+   "paint": {
+    "walls": {
+     "window": { "hex": "#9db8d8", "name": "Sky blue" },
+     "right": { "hex": "#9db8d8", "name": "Sky blue" },
+     "door": { "hex": "#9db8d8", "name": "Sky blue" },
+     "left": { "hex": "#9db8d8", "name": "Sky blue" }
+    },
+    "ceiling": { "hex": "#eeeeea", "name": "Ceiling white" },
+    "trim": { "hex": "#f3f3ee", "name": "White trim" },
+    "finish": "eggshell"
+   },
+   "light": {
+    "studio": false,
+    "sun": false,
+    "hour": 20,
+    "month": 11,
+    "blinds": [ 1, 0.55 ],
+    "fan": true,
+    "kelvin": 3000,
+    "tint": null,
+    "brightness": 0.85
+   },
+   "choices": {}
+  },
+  {
+   "id": "plan",
+   "name": "MALM + STORKLINTA, 55in Desk",
+   "reference": false,
+   "objects": [
+    { "id": "m1", "kind": "bed", "name": "MALM Full bed", "w": 59, "d": 78.375, "h": 21.5, "x": 91.313, "z": 30, "rot": 270, "props": { "base": "legs", "legH": 8.25, "frame": "#463b31", "headboard": 39.375, "headStyle": "malm", "headColor": "#463b31", "mattress": 10, "sheet": "#f2f0ea", "duvet": "#f4f3ef", "pillow": "#f4f3ef", "pillows": 2, "throw": "#12223b", "foot": 15 }, "slot": "bed", "opt": "bed-malm" },
+    { "id": "m2", "kind": "nightstand", "name": "STORKLINTA 2-drawer chest", "w": 19.625, "d": 18.875, "h": 20.875, "x": 121.063, "z": 69.313, "rot": 270, "props": { "color": "#483d33", "drawers": 2, "legH": 0, "pulls": "integrated", "store": "IKEA", "price": 89.99, "link": "https://www.ikea.com/us/en/p/storklinta-2-drawer-chest-dark-brown-oak-effect-70559297/" } },
+    { "id": "m3", "kind": "chair", "name": "Chair", "w": 27, "d": 27, "h": 44, "x": 33.068, "z": 73.21, "rot": 90, "props": { "color": "#1c1c1f" } },
+    { "id": "m4", "kind": "walkingPad", "name": "Walking pad", "w": 19.3, "d": 42.3, "h": 5.7, "x": 79.572, "z": 45.404, "rot": 90, "props": {} },
+    { "id": "m5", "kind": "plant", "name": "Desk plant", "w": 6, "d": 6, "h": 10, "x": 125.6, "z": 73.6, "rot": 180, "props": { "pot": "#e7e2d8" }, "on": "m2" },
+    { "id": "m6", "kind": "art", "name": "No Stylist Tour poster", "w": 12, "d": 0.15, "h": 18, "x": 0, "z": 0, "rot": 0, "wall": "left", "u": 125.887, "v": 74.671, "props": { "color": "#1c1c20", "border": 0, "image": "/posters/nostylist.jpg" } },
+    { "id": "m7", "kind": "art", "name": "The Big Steppers Tour poster", "w": 18, "d": 0.15, "h": 24, "x": 0, "z": 0, "rot": 0, "wall": "window", "u": 10.34, "v": 51.761, "props": { "color": "#e2553a", "border": 0, "image": "/posters/bigsteppers.jpg" } },
+    { "id": "m8", "kind": "art", "name": "Man on the Moon II print", "w": 19.75, "d": 0.15, "h": 19.75, "x": 0, "z": 0, "rot": 0, "wall": "window", "u": 11.215, "v": 73.801, "props": { "color": "#4a4f55", "border": 0, "image": "/posters/motm.jpg" } },
+    { "id": "m9", "kind": "art", "name": "IGOR print", "w": 12, "d": 0.15, "h": 12, "x": 0, "z": 0, "rot": 0, "wall": "left", "u": 125.887, "v": 59.102, "props": { "color": "#e6e0d2", "border": 0, "image": "/posters/igor.jpg" } },
+    { "id": "m10", "kind": "art", "name": "The College Dropout print", "w": 12, "d": 0.15, "h": 12, "x": 0, "z": 0, "rot": 0, "wall": "left", "u": 125.887, "v": 46.011, "props": { "color": "#18181b", "border": 0, "image": "/posters/bear.jpg" } },
+    { "id": "m11", "kind": "art", "name": "Vinyl: Reachin’ Up (The Pimps of Joytime)", "w": 12.375, "d": 0.3, "h": 12.375, "x": 0, "z": 0, "rot": 0, "wall": "left", "u": 39.426, "v": 77.467, "props": { "color": "#2b2b30", "border": 0, "image": "/posters/lp-reachin-up.jpg", "vinyl": true } },
+    { "id": "m12", "kind": "art", "name": "Vinyl: Going to a Go-Go (The Miracles)", "w": 12.375, "d": 0.3, "h": 12.375, "x": 0, "z": 0, "rot": 0, "wall": "left", "u": 54.388, "v": 77.571, "props": { "color": "#2b2b30", "border": 0, "image": "/posters/lp-going-to-a-go-go.jpg", "vinyl": true } },
+    { "id": "m13", "kind": "art", "name": "Vinyl: Donuts (J Dilla)", "w": 12.375, "d": 0.3, "h": 12.375, "x": 0, "z": 0, "rot": 0, "wall": "left", "u": 69.349, "v": 77.551, "props": { "color": "#2b2b30", "border": 0, "image": "/posters/lp-donuts.jpg", "vinyl": true } },
+    { "id": "m14", "kind": "art", "name": "Vinyl: The College Dropout (Kanye West)", "w": 12.375, "d": 0.3, "h": 12.375, "x": 0, "z": 0, "rot": 0, "wall": "left", "u": 84.113, "v": 77.458, "props": { "color": "#2b2b30", "border": 0, "image": "/posters/lp-college-dropout.jpg", "vinyl": true } },
+    { "id": "m15", "kind": "rug", "name": "Chair mat", "w": 45, "d": 53, "h": 0.4, "x": 27, "z": 73.21, "rot": 270, "props": { "color": "#e5e5e5", "border": "#b2aa9a", "shape": "lip", "lipW": 25, "lipD": 12, "clear": true } },
+    { "id": "m16", "kind": "art", "name": "Across the Spider-Verse poster", "w": 22.375, "d": 0.15, "h": 34, "x": 0, "z": 0, "rot": 0, "wall": "left", "u": 108.228, "v": 66.671, "props": { "color": "#2b2b30", "border": 0, "image": "/posters/spiderverse.jpg" } },
+    { "id": "m17", "kind": "vines", "name": "Ivy with lights", "w": 68, "d": 2, "h": 54.5, "x": 0, "z": 0, "rot": 0, "wall": "right", "u": 35.069, "v": 65.255, "props": { "layout": "curtain", "lights": true, "fullness": 1, "arranged": true, "strands": 8 } },
+    { "id": "m18", "kind": "lamp", "name": "Desk lamp", "w": 6, "d": 6, "h": 18, "x": 124.8, "z": 64, "rot": 0, "props": { "color": "#b9bcc2", "on": true, "style": "globe" }, "on": "m2" },
+    { "id": "m19", "kind": "box", "name": "Astronaut galaxy projector", "w": 5.3, "d": 4, "h": 6.5, "x": 12.736, "z": 37.488, "rot": 75, "props": { "model": "astronaut", "on": true, "aim": 30, "power": 1.5, "color": "#ffffff", "link": "https://www.amazon.com/dp/B0BJF6GNPL" }, "on": "m32" },
+    { "id": "m20", "kind": "standingDesk", "name": "Standing desk", "w": 55, "d": 28, "h": 28.5, "x": 14.5, "z": 73.21, "rot": 90, "props": { "top": "#372b26", "frame": "#1b1b1d", "min": 22.8, "max": 48.4, "sit": 28.5, "stand": 44, "cables": "channel", "frameName": "Black", "topName": "Espresso" }, "slot": "desk", "opt": "desk-55" },
+    { "id": "m21", "kind": "monitor", "name": "Ultrawide monitor", "w": 31.9, "d": 8.7, "h": 18.3, "x": 6.037, "z": 72.384, "rot": 90, "props": { "panelH": 14.3, "model": "lgUltrawide" }, "on": "m20" },
+    { "id": "m22", "kind": "deskMat", "name": "Desk mat", "w": 35.4, "d": 15.7, "h": 0.15, "x": 18.841, "z": 72.755, "rot": 90, "props": { "color": "#c4cab1", "colorName": "Milky Matcha" }, "on": "m20" },
+    { "id": "m23", "kind": "keyboard", "name": "Keyboard", "w": 12.6, "d": 4.9, "h": 1.5, "x": 19.033, "z": 73.183, "rot": 90, "props": { "color": "#1e1e21", "wood": "#7a4a2f", "model": "k2he", "capAlpha": "#ece6da", "capMod": "#cdbfae", "capAccent": "#b5c4a2" }, "on": "m20" },
+    { "id": "m24", "kind": "lamp", "name": "Globe lamp", "w": 5.5, "d": 5.5, "h": 7.5, "x": 10.226, "z": 49.891, "rot": 0, "props": { "style": "globe", "color": "#ffffff", "on": true }, "on": "m20" },
+    { "id": "m25", "kind": "plant", "name": "Desk plant", "w": 6, "d": 6, "h": 10, "x": 5.518, "z": 53.633, "rot": 180, "props": { "pot": "#e7e2d8" }, "on": "m20" },
+    { "id": "m26", "kind": "laptop", "name": "Laptop on a stand", "w": 12.3, "d": 9, "h": 14, "x": 11.53, "z": 95.053, "rot": 112, "props": { "stand": 6, "model": "lamicall" }, "on": "m20" },
+    { "id": "m27", "kind": "box", "name": "Wrist rest", "w": 12.5, "d": 3.1, "h": 0.7, "x": 22.948, "z": 73.171, "rot": 90, "props": { "color": "#1b1b1d", "model": "wristrest" }, "on": "m20" },
+    { "id": "m28", "kind": "box", "name": "Microphone", "w": 3.6, "d": 3.6, "h": 8.2, "x": 20.393, "z": 55.786, "rot": 20, "props": { "color": "#1b1b1d", "model": "mv6" }, "on": "m20" },
+    { "id": "m29", "kind": "box", "name": "Dock", "w": 7.68, "d": 3.62, "h": 1.85, "x": 4.72, "z": 81.84, "rot": 90, "props": { "color": "#3b3d42", "model": "dl7400" }, "on": "m20" },
+    { "id": "m30", "kind": "box", "name": "Mouse", "w": 2.5, "d": 4.7, "h": 1.5, "x": 18.633, "z": 64.137, "rot": 90, "props": { "color": "#161618", "model": "mouse" }, "on": "m20" },
+    { "id": "m31", "kind": "nightstand", "name": "Nightstand", "w": 20, "d": 16, "h": 24, "x": 8.5, "z": 10.991, "rot": 90, "props": { "color": "#261a01", "drawers": 2, "legH": 4 } },
+    { "id": "m32", "kind": "nightstand", "name": "Nightstand", "w": 20, "d": 16, "h": 24, "x": 8.5, "z": 30.991, "rot": 90, "props": { "color": "#261a01", "drawers": 2, "legH": 4 } }
+   ],
+   "paint": {
+    "walls": {
+     "window": { "hex": "#BEB6AC", "name": "Soft pebble", "lrv": 47 },
+     "right": { "hex": "#BEB6AC", "name": "Soft pebble", "lrv": 47 },
+     "door": { "hex": "#BEB6AC", "name": "Soft pebble", "lrv": 47 },
+     "left": { "hex": "#BEB6AC", "name": "Soft pebble", "lrv": 47 }
+    },
+    "ceiling": { "hex": "#eeeeea", "name": "Ceiling white" },
+    "trim": { "hex": "#f3f3ee", "name": "White trim" },
+    "finish": "eggshell"
+   },
+   "light": {
+    "studio": false,
+    "sun": false,
+    "hour": 9,
+    "month": 3,
+    "blinds": [ 0.5, 0.5 ],
+    "fan": false,
+    "kelvin": 2400,
+    "tint": "#8A6CFF",
+    "brightness": 0.75
+   },
+   "choices": { "bed": "bed-malm", "desk": "desk-55" }
+  }
+ ],
+ "activeId": "plan",
+ "specs": {
+  "bed-malm": { "kind": "bed", "w": 59, "d": 78.375, "h": 21.5, "dims": "listed", "props": { "base": "legs", "legH": 8.25, "frame": "#463b31", "headboard": 39.375, "headStyle": "malm", "headColor": "#463b31", "mattress": 10, "sheet": "#f1eee8", "duvet": "#e9e4da", "pillow": "#f4f1ea", "pillows": 2, "throw": null, "foot": 15 } },
+  "bed-slattum": { "kind": "bed", "w": 54.75, "d": 77.125, "h": 20.5, "dims": "listed", "props": { "base": "legs", "legH": 7, "frame": "#4b4d52", "headboard": 33.5, "headStyle": "upholstered", "headColor": "#4b4d52", "mattress": 10, "sheet": "#f1eee8", "duvet": "#e9e4da", "pillow": "#f4f1ea", "pillows": 2, "throw": null, "foot": 15.75 } },
+  "bed-radmanso": { "kind": "bed", "w": 55.875, "d": 82.625, "h": 21.375, "dims": "listed", "props": { "base": "legs", "legH": 7.875, "frame": "#6a4a35", "headboard": 40.5, "headStyle": "panel", "headColor": "#6a4a35", "mattress": 10, "sheet": "#f1eee8", "duvet": "#e9e4da", "pillow": "#f4f1ea", "pillows": 2, "throw": null, "foot": 0 } },
+  "bed-tarva": { "kind": "bed", "w": 56.75, "d": 78.375, "h": 20.5, "dims": "listed", "props": { "base": "legs", "legH": 7, "frame": "#d8b98c", "headboard": 36.25, "headStyle": "slats", "headColor": "#d8b98c", "mattress": 10, "sheet": "#f1eee8", "duvet": "#e9e4da", "pillow": "#f4f1ea", "pillows": 2, "throw": null, "foot": 12.625 } },
+  "bed-fluted": { "kind": "bed", "w": 54.5, "d": 79.7, "h": 19.4, "dims": "listed", "props": { "base": "legs", "legH": 5.9, "frame": "#c9a67a", "headboard": 46.1, "headStyle": "fluted", "headColor": "#c9a67a", "mattress": 10, "sheet": "#f1eee8", "duvet": "#e9e4da", "pillow": "#f4f1ea", "pillows": 2, "throw": null, "foot": 18.9 } },
+  "bed-metal": { "kind": "bed", "w": 55, "d": 78, "h": 26.1, "dims": "listed", "props": { "base": "legs", "legH": 12.6, "frame": "#1c1c1e", "headboard": 35, "headStyle": "bars", "headColor": "#1c1c1e", "mattress": 10, "sheet": "#f1eee8", "duvet": "#e9e4da", "pillow": "#f4f1ea", "pillows": 2, "throw": null, "foot": 0 } },
+  "desk-55": { "kind": "standingDesk", "w": 55, "d": 28, "h": 28.5, "props": { "top": "#ecc278", "frame": "#1b1b1d", "min": 22.8, "max": 48.4, "sit": 28.5, "stand": 44, "frameName": "Black" }, "dims": "yours" },
+  "desk-63": { "kind": "standingDesk", "w": 63, "d": 31, "h": 28.5, "dims": "yours", "props": { "top": "#744f37", "frame": "#1b1b1d", "min": 22.8, "max": 48.4, "sit": 28.5, "stand": 44, "topName": "Rustic Oak", "frameName": "Black", "cables": "spine" } }
+ },
+ "drafts": {
+  "bed": [
+   {
+    "id": "bed-malm",
+    "title": "MALM bed frame, dark brown",
+    "price": 269,
+    "store": "IKEA",
+    "url": "https://www.ikea.com/us/en/p/malm-storklinta-bedroom-furniture-set-of-2-dark-brown-veneer-dark-brown-oak-effect-s29577671/"
+   },
+   {
+    "id": "bed-slattum",
+    "title": "SLATTUM upholstered bed, dark gray",
+    "price": 129,
+    "store": "IKEA",
+    "url": "https://www.ikea.com/us/en/p/slattum-upholstered-bed-frame-vissle-dark-gray-40571253/"
+   },
+   {
+    "id": "bed-radmanso",
+    "title": "RÅDMANSÖ bed frame, brown walnut",
+    "price": 279,
+    "store": "IKEA",
+    "url": "https://www.ikea.com/us/en/p/radmansoe-bed-frame-brown-walnut-effect-luroey-s29598635/"
+   },
+   {
+    "id": "bed-tarva",
+    "title": "TARVA bed frame, pine",
+    "price": 149,
+    "store": "IKEA",
+    "url": "https://www.ikea.com/us/en/p/tarva-bed-frame-pine-luroey-s29069796/"
+   },
+   {
+    "id": "bed-fluted",
+    "title": "AMERLIFE fluted wood bed, natural oak",
+    "price": 259.99,
+    "store": "Target",
+    "url": "https://www.target.com/p/amerlife-full-wood-platform-bed-frame-with-fluted-headboard-footboard-rounded-edges-natural-oak/-/A-1011692412"
+   },
+   {
+    "id": "bed-metal",
+    "title": "VECELO metal bed frame, black",
+    "price": 85.99,
+    "store": "Target",
+    "url": "https://www.target.com/p/vecelo-full-metal-bed-frame-with-headboard-modern-platform-bed-frame-no-box-spring-needed-easy-assembly-black/-/A-93560952"
+   }
+  ],
+  "desk": [
+   {
+    "id": "desk-55",
+    "title": "FlexiSpot E7 standing desk, 55 × 28",
+    "price": 689.99,
+    "store": "Best Buy",
+    "url": "https://www.bestbuy.com/product/flexispot-e7-55w-electric-adjustable-standing-desk-black-bamboo/J3GWJSP89F"
+   },
+   { "id": "desk-63", "title": "FlexiSpot E7 standing desk, 63 × 31", "price": null }
+  ]
+ },
+ "views": []
+}
