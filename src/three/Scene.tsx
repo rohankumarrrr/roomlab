@@ -1,9 +1,9 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
-import { runChecks } from '../model/checks';
+import { checksOf } from '../model/checks';
 import { useStore } from '../store';
-import { DeskCables } from './Cables';
+import { DeskCables, usePlanAsDrawn } from './Cables';
 import { ClassicScene } from './classic/Scene';
 import { Engine } from './Engine';
 import { getGraphics, setGraphics, useGraphics } from './graphics';
@@ -21,11 +21,11 @@ import { still } from './still';
 import type { StillApi } from './still';
 
 function RealisticScene({ scenarioId, follow = false }: { scenarioId: string; follow?: boolean }) {
-  const { room, sc } = useSceneOf(scenarioId), mode = useStore(s => s.view.mode), plan = useStore(s => s.remote);
+  const { room, sc } = useSceneOf(scenarioId), mode = useStore(s => s.view.mode), plan = usePlanAsDrawn(sc);
   const vis = useRef<Vis>({ walls: { window: false, right: false, door: false, left: false }, ceiling: false });
   const lamps = sc.objects.filter(o => (o.kind === 'lamp' || o.kind === 'floorLamp') && o.props.on).length;
   const model = useMemo(() => lightModel(room, sc.light, lamps), [room, sc.light, lamps]);
-  const bad = useMemo(() => new Set(runChecks(room, sc).filter(c => c.level === 'fail').flatMap(c => c.ids || [])), [room, sc]);
+  const bad = useMemo(() => new Set(checksOf(room, sc).filter(c => c.level === 'fail').flatMap(c => c.ids || [])), [room, sc]);
   const live = !follow, glow = useMemo(() => glowOf(model.studio, model.exposure), [model.studio, model.exposure]);
   const backdrop = useMemo(() => new THREE.Color(sc.light.studio ? '#2a2a2e' : '#131217').multiplyScalar(1 / model.exposure), [sc.light.studio, model.exposure]);
   const stamp = useMemo(() => ({}), [sc, room, plan]), floor = useMemo(() => floorEvents(room, live), [room, live]);

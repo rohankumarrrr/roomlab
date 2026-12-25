@@ -12,7 +12,11 @@ export async function sidewaysRows(openPage, toolsFor, tally) {
   await ok('a mouse wheel moves along the pieces', async () => (await along(pieces)).left >= 239, async () => JSON.stringify(await along(pieces)));
   await page.mouse.wheel(0, -900); await ok('and back to the first', async () => (await along(pieces)).left === 0 && $(left).isDisabled());
   await click(right); await ok('an arrow moves along them too', async () => (await along(pieces)).left > 400);
-  for (let presses = 0; presses < 40 && !(await $(right).isDisabled()); presses++) { const { left: from } = await along(pieces); await $(right).click({ timeout: 2000 }).catch(() => {}); await until(async () => (await along(pieces)).left > from || $(right).isDisabled()); }
+  for (let presses = 0; presses < 40 && !(await $(right).isDisabled()); presses++) {
+    const { left: from } = await along(pieces); let was = from;
+    await $(right).click({ timeout: 2000 }).catch(() => {});
+    await until(async () => { const { left: now } = await along(pieces), landed = now > from && now === was; was = now; return landed || $(right).isDisabled(); });
+  }
   await ok('up to the last one, where it stops', async () => { const { left: now, most } = await along(pieces); return most - now <= 1 && $(right).isDisabled(); }, async () => JSON.stringify(await along(pieces)));
   const spot = await $(right).boundingBox(); await page.mouse.click(spot.x + spot.width / 2, spot.y + spot.height / 2);
   await drawn(page); await ok('and one press too many adds nothing to the room', async () => (await things()) === had);

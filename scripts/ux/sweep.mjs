@@ -125,7 +125,7 @@ export async function sweep(openPage, log, starts) {
       const [width, height] = job.size, least = width < 760 ? 44 : 24, design = FILLS[job.fill](structuredClone(comes), { long: LONG, many: MANY });
       await page.setViewportSize({ width, height });
       await cdp.send('Page.setFontSizes', { fontSizes: { standard: 16 * (job.text || 1) } });
-      await page.evaluate(([d, unsaved]) => { roomlab.getState().edit(x => { Object.assign(x, d); }, 'none'); roomlab.setState({ unsaved }); window.dispatchEvent(new Event('resize')); }, [design, job.fill === FULL]);
+      await page.evaluate(([d, unsaved]) => { roomlab.getState().edit(x => { Object.assign(x, d); }, 'hand'); roomlab.setState({ unsaved, others: unsaved ? [{ design: d, at: 0, onlyHere: true }] : [] }); window.dispatchEvent(new Event('resize')); }, [design, job.fill === FULL]);
       await drawn(page);
       const { out, stuck: lost } = await page.evaluate(([fn, paths, min, source, looks]) => new Function(`return (${fn})`)()(paths, min, source, looks), [reach.toString(), states, least, audit.toString(), LOOKS]);
       stuck.push(...lost);

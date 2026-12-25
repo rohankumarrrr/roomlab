@@ -1,6 +1,6 @@
 import known from '../data/known.json';
 import { baseY, clamp, local, rad, wallFrame, wallPoint } from './geom';
-import { choiceOf, OWN } from './plan';
+import { choiceOf, OWN, shortName } from './plan';
 import type { CableMode, Obj, Plan, PlanItem, PlanOption, RoomSpec, Scenario, WallId } from './types';
 import { WALLS } from './types';
 
@@ -67,6 +67,9 @@ export function cableModeOf(o: Obj): CableMode {
   const v = o.props?.cables;
   return v === 'basic' || v === 'spine' || v === 'channel' || v === 'off' ? v : 'off';
 }
+
+export const desksWithCables = (sc: Scenario): Obj[] => sc.objects.filter(o => (o.kind === 'standingDesk' || o.kind === 'desk') && cableModeOf(o) !== 'off');
+const monitorsOn = (desk: Obj, sc: Scenario): Obj[] => sc.objects.filter(o => o.on === desk.id && o.kind === 'monitor');
 
 export function deskOf(sc: Scenario): Obj | null {
   return sc.objects.find(o => o.kind === 'standingDesk') || sc.objects.find(o => o.kind === 'desk') || null;
@@ -241,15 +244,21 @@ export function resolveCableHardware(plan: Plan | null | undefined, sc: Scenario
         ? { label: 'Delamu baseboard cover (black)', style: 'rect' as const, color: '#1b1c20', w: 0.95, d: 0.55, riser: true }
         : { label: 'Delamu baseboard cover (white)', style: 'rect' as const, color: trimHex, w: 0.95, d: 0.55, riser: true };
 
+  const named = (pick: { opt: PlanOption | null }, known: RegExp, label: string) => (pick.opt?.title && !known.test(pick.opt.title) ? shortName(pick.opt.title) || pick.opt.title.trim() : label);
   const summary = [
-    tray.label,
-    strip.label,
-    channel.label,
-    sleeve.label,
-    ...(baseboard.style !== 'none' ? [baseboard.label] : []),
+    named(trayPick, /flexispot|cmp\d|31\.5|ac06|16\.5/i, tray.label),
+    named(stripPick, /anker|trond/i, strip.label),
+    named(chPick, /vivo|uplift/i, channel.label),
+    named(sleevePick, /alex/i, sleeve.label),
+    ...(baseboard.style !== 'none' ? [named(bbPick, /d-?line|delamu/i, baseboard.label)] : []),
   ].join(' · ');
 
   return { onList, listTotal, tray, strip, channel, sleeve, clips, baseboard, summary };
+}
+
+const SAID_NOT_DRAWN = new Set<string>(['label', 'summary', 'onList', 'listTotal'] satisfies (keyof CableHardware | keyof CableHardware['tray'])[]);
+export function cablesDrawnFrom(plan: Plan | null | undefined, sc: Scenario): string {
+  return JSON.stringify(desksWithCables(sc).map(desk => resolveCableHardware(plan, sc, monitorsOn(desk, sc).length)), (key, value) => (SAID_NOT_DRAWN.has(key) ? undefined : value));
 }
 
 function toDeskLocal(desk: Obj, wx: number, wz: number): [number, number] {
@@ -411,7 +420,7 @@ export function buildDeskCables(room: RoomSpec, sc: Scenario, desk: Obj, plan?: 
   const underY = H - 1.0;
 
   const directKids = sc.objects.filter(o => o.on === desk.id);
-  const monitors = directKids.filter(o => o.kind === 'monitor');
+  const monitors = monitorsOn(desk, sc);
   const monitorIds = new Set(monitors.map(m => m.id));
   const grandKids = sc.objects.filter(o => o.on && monitorIds.has(o.on));
   const allDeskItems = [...directKids, ...grandKids];

@@ -13,7 +13,7 @@ import { Ico, Seg, Slider, Switch } from './kit';
 import type { IconName } from './kit';
 import { MiniPlan } from './MiniPlan';
 import { PopPanel } from './Panel';
-import { act, count, listOf, open, shut, useList, verdictOf } from './use';
+import { act, count, listOf, open, shut, useList, verdictOf, whyNoRender } from './use';
 
 function Item({ icon, label, about, kbd, run, off, opens }: { icon: IconName; label: string; about?: ReactNode; kbd?: string; run: () => void; off?: boolean; opens?: string }) {
   return <button type="button" className="item" data-opens={opens} disabled={off} onClick={run}><Ico name={icon} /><span className="g"><b>{label}</b>{about && <em>{about}</em>}</span>{kbd && <kbd>{kbd}</kbd>}</button>;
@@ -62,7 +62,7 @@ export function Layouts() {
 export function SharePop() {
   const sc = useScene(), picked = useStore(s => s.selection), mode = useStore(s => s.view.mode), g = useGraphics(), [busy, setBusy] = useState(false), file = useRef<HTMLInputElement>(null);
   const model = async (kind: 'usdz' | 'glb', ids: string[] | null) => { setBusy(true); await takeModel(kind, sc.name, ids); setBusy(false); shut(); };
-  const why = mode === 'plan' ? 'Go to 3D or Walk first' : g === 'classic' ? 'Needs realistic graphics' : sc.light.studio ? 'Needs the room’s own light, not studio' : null;
+  const why = whyNoRender(mode, g, sc.light.studio);
   return (
     <PopPanel name="Share" low>
       <Head title="Share" />
@@ -103,13 +103,13 @@ export function ShowPop() {
 }
 
 export function FindPop() {
-  const { plan } = useList(), [q, setQ] = useState(''), [at, setAt] = useState(0), box = useRef<HTMLDivElement>(null);
-  const all = useMemo(() => everything(plan), [plan]), found = useMemo(() => search(all, q), [all, q]), now = Math.min(at, found.length - 1);
+  const { plan } = useList(), g = useGraphics(), mode = useStore(s => s.view.mode), studio = useScene().light.studio, [q, setQ] = useState(''), [at, setAt] = useState(0), box = useRef<HTMLDivElement>(null);
+  const all = useMemo(() => everything(plan), [plan, g, mode, studio]), found = useMemo(() => search(all, q), [all, q]), now = Math.min(at, found.length - 1);
   useEffect(() => { box.current?.querySelector('[aria-selected=true]')?.scrollIntoView({ block: 'nearest' }); }, [now, q]);
   const key = (e: React.KeyboardEvent) => {
     const d = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
     if (d) { e.preventDefault(); if (found.length) setAt((now + d + found.length) % found.length); }
-    else if (e.key === 'Enter' && found[now]) { e.preventDefault(); found[now].run(); }
+    else if (e.key === 'Enter' && found[now]) { e.preventDefault(); if (!found[now].off) found[now].run(); }
   };
   return (
     <PopPanel name="Find anything" className="findpop">
@@ -118,7 +118,7 @@ export function FindPop() {
         {found.map((f, i) => (
           <div key={f.id} role="presentation">
             {(i === 0 || found[i - 1].group !== f.group) && <h3 className="m">{f.group}</h3>}
-            <button type="button" id={`f-${f.id}`} role="option" tabIndex={-1} aria-selected={i === now} className={`item${i === now ? ' lens' : ''}`} onPointerMove={() => { if (i !== now) setAt(i); }} onClick={f.run}><Ico name={f.icon} /><span className="g el"><b>{f.label}</b></span>{f.more && <span className="m el some">{f.more}</span>}{f.key && <kbd>{f.key}</kbd>}</button>
+            <button type="button" id={`f-${f.id}`} role="option" tabIndex={-1} aria-selected={i === now} className={`item${i === now ? ' lens' : ''}`} onPointerMove={() => { if (i !== now) setAt(i); }} disabled={!!f.off} onClick={f.run}><Ico name={f.icon} /><span className={f.off ? 'g' : 'g el'}><b>{f.label}</b>{f.off && <em>{f.off}</em>}</span>{f.more && <span className="m el some">{f.more}</span>}{f.key && <kbd>{f.key}</kbd>}</button>
           </div>
         ))}
         {!found.length && <p className="none">Nothing called “{q.trim()}”.</p>}
@@ -128,7 +128,7 @@ export function FindPop() {
 }
 
 const KEYS: [string, [string, string][]][] = [
-  ['Pieces', [['Click', 'Pick it'], ['⇧ click', 'Pick more than one'], ['Drag', 'Move it, catching on walls and neighbours'], ['⌥ drag', 'Move it freely'], ['R · ⇧R', 'Turn 90° either way'], ['[ · ]', 'Turn 15°'], ['← ↑ ↓ →', 'Nudge 1″'], ['⇧ arrows', 'Nudge 6″'], ['⌥ arrows', 'Nudge ¼″'], ['⌘D', 'Duplicate'], ['⌫', 'Remove'], ['⌘A', 'Pick everything on the floor']]],
+  ['Pieces', [['Click', 'Pick it'], ['⇧ click', 'Pick more than one'], ['Drag', 'Move it, catching on walls and neighbours'], ['⌥ drag', 'Move it freely'], ['R · ⇧R', 'Turn 90° either way'], ['[ · ]', 'Turn 15°'], ['← ↑ ↓ →', 'Nudge 1″'], ['⇧ arrows', 'Nudge 6″'], ['⌥ arrows', 'Nudge ¼″'], ['⌘D', 'Duplicate'], ['⌫', 'Remove'], ['⌘A', 'Pick everything on the floor and walls']]],
   ['The view', [['1 · 2 · 3', '3D, Plan, Walk'], ['Drag', 'Turn the room, or move the plan'], ['Scroll', 'Zoom, or walk forward'], ['W A S D', 'Walk'], ['Double-click', 'Stand at that spot on the floor'], ['M', 'Measurements on or off'], ['⌘B', 'Just the room']]],
   ['Everything else', [['⌘K', 'Find anything'], ['Click a wall', 'Paint it'], ['⌘Z', 'Undo'], ['⇧⌘Z', 'Redo'], ['Esc', 'Close, or let go'], ['?', 'This list']]],
 ];

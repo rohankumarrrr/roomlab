@@ -5,7 +5,7 @@ import type { Obj, RoomSpec, Scenario } from './types';
 
 export type Level = 'ok' | 'tight' | 'warn' | 'fail' | 'info';
 export interface Fits { label: string; say: string; value: number }
-export interface Check { id: string; level: Level; title: string; detail: string; ids?: string[]; fits?: Fits[]; above?: number }
+export interface Check { id: string; formerly?: string; level: Level; title: string; detail: string; ids?: string[]; fits?: Fits[]; above?: number }
 
 const MOVABLE = new Set(['chair', 'walkingPad']);
 const DIR_WALL = ['the right wall', 'the left wall', 'the door wall', 'the window wall'];
@@ -72,7 +72,9 @@ function pathWidth(room: RoomSpec, polys: (r: number) => P2[][], from: P2, to: P
   return 0;
 }
 
-export function runChecks(room: RoomSpec, sc: Scenario): Check[] {
+const every = () => true;
+export const partOf = (id: string) => (id.startsWith('path-') ? id : id.split('-')[0]);
+export function runChecks(room: RoomSpec, sc: Scenario, asked: (part: string) => boolean = every): Check[] {
   const out: Check[] = [], tol = room.tol;
   const floor = sc.objects.filter(o => !o.wall && !o.on);
   const solid = floor.filter(o => !FLAT.has(o.kind));
@@ -80,19 +82,19 @@ export function runChecks(room: RoomSpec, sc: Scenario): Check[] {
   const rects = fixed.map(o => ({ r: aabb(o), o }));
   const ops = openings(room), door = ops.find(o => o.id === 'door')!, closet = ops.find(o => o.id === 'closet')!, win = ops.find(o => o.id === 'window')!;
 
-  for (const o of floor) {
+  if (asked('out')) for (const o of floor) {
     const b = aabb(o), over = Math.max(-b.x0, b.x1 - room.width, -b.z0, b.z1 - room.depth);
     if (over > 0.25) out.push({ id: `out-${o.id}`, level: 'fail', title: `${o.name} goes through a wall`, detail: `It sticks out of the room by ${inches(over)}.`, ids: [o.id] });
   }
 
-  for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) {
+  if (asked('hit')) for (let i = 0; i < solid.length; i++) for (let j = i + 1; j < solid.length; j++) {
     const a = solid[i], b = solid[j];
     const tucks = (x: Obj, y: Obj) => x.h <= clearUnder(y) || (x.kind === 'chair' && (y.kind === 'desk' || y.kind === 'standingDesk'));
     if (tucks(a, b) || tucks(b, a)) continue;
     if (overlap(corners(a), corners(b), 0.3)) out.push({ id: `hit-${a.id}-${b.id}`, level: 'fail', title: `${a.name} and ${b.name} overlap`, detail: 'They take up the same floor.', ids: [a.id, b.id] });
   }
 
-  {
+  if (asked('door')) {
     const [hx, hz] = wallPoint(room, 'door', door.u1, 0), R = door.u1 - door.u0, arc: P2[] = [[hx, hz]];
     for (let i = 0; i <= 8; i++) { const a = rad((room.door.openDeg * i) / 8); arc.push([hx + R * Math.cos(a), hz - R * Math.sin(a)]); }
     const hits = solid.filter(o => o.h > 1 && overlap(corners(o), arc, 0.2));
@@ -102,7 +104,7 @@ export function runChecks(room: RoomSpec, sc: Scenario): Check[] {
     else out.push({ id: 'door', level: 'ok', title: 'The door opens fully', fits: [{ label: 'The door', say: 'opens fully', value: 2 }], detail: `Nothing is inside its ${inches(R)} swing.` });
   }
 
-  {
+  if (asked('closet')) {
     const x0 = room.width - closet.u1, x1 = room.width - closet.u0, boxes = solid.map(o => ({ r: aabb(o), o }));
     let n = 0, free30 = 0, free24 = 0, least = room.depth;
     const who = new Set<Obj>();
@@ -129,14 +131,16 @@ export function runChecks(room: RoomSpec, sc: Scenario): Check[] {
       if (o.kind === 'bed') goals.push({ name: o.name, what: 'the bed', pts: [local(o, o.w / 2 + 14, 0), local(o, -o.w / 2 - 14, 0), local(o, 0, o.d / 2 + 14)], ids: [o.id] });
     }
     for (const g of goals) {
+      const id = `path-${g.ids[0] ?? g.name}`;
+      if (!asked(id)) continue;
       const w = pathWidth(room, swell, start, g.pts);
       const level: Level = w >= 30 ? 'ok' : w >= 22 ? 'tight' : w > 0 ? 'warn' : 'fail';
-      out.push({ id: `path-${g.name}`, level, fits: [{ label: `Door to ${g.what}`, say: w ? `${w}″ clear` : 'no way', value: w }], title: w ? `Door to ${g.name}: a ${w}″ walkway` : `No way from the door to ${g.name}`,
+      out.push({ id, ...(g.ids.length ? { formerly: `path-${g.name}` } : {}), level, fits: [{ label: `Door to ${g.what}`, say: w ? `${w}″ clear` : 'no way', value: w }], title: w ? `Door to ${g.name}: a ${w}″ walkway` : `No way from the door to ${g.name}`,
         detail: w >= 30 ? 'Comfortable: 30″ or more the whole way.' : w ? `The narrowest point lets ${w}″ through; 30″ is comfortable, under 22″ you turn sideways.` : 'Even an 18″ gap doesn’t connect them.', ids: g.ids });
     }
   }
 
-  for (const o of floor.filter(z => z.kind === 'desk' || z.kind === 'standingDesk')) {
+  if (asked('seat')) for (const o of floor.filter(z => z.kind === 'desk' || z.kind === 'standingDesk')) {
     const b = aabb(o), dir = dirOf(o, 0, 1), others = rects.filter(z => z.o.id !== o.id), seat = Math.min(28, dir < 2 ? b.z1 - b.z0 : b.x1 - b.x0);
     let g: { d: number; to: string; id?: string } = { d: -1, to: "" };
     for (let s = dir < 2 ? b.z0 : b.x0; s + seat <= (dir < 2 ? b.z1 : b.x1) + 0.01; s += 2) {
@@ -153,7 +157,7 @@ export function runChecks(room: RoomSpec, sc: Scenario): Check[] {
     }
   }
 
-  for (const o of floor.filter(z => z.kind === 'standingDesk')) {
+  if (asked('stand')) for (const o of floor.filter(z => z.kind === 'standingDesk')) {
     const stand = +o.props.stand || o.h, tallest = Math.max(0, ...sc.objects.filter(z => z.on === o.id).map(z => z.h)), top = stand + tallest;
     const back = dirOf(o, 0, -1), b = aabb(o), wall = (['right', 'left', 'door', 'window'] as const)[back];
     const dist = [room.width - b.x1, b.x0, room.depth - b.z1, b.z0][back];
@@ -166,7 +170,7 @@ export function runChecks(room: RoomSpec, sc: Scenario): Check[] {
     else if (above.length) out.push({ id: `stand-${o.id}`, level: 'ok', fits: [{ label: 'Desk raised', say: 'clears the wall', value: 1 }], title: `${o.name} clears the wall above at standing height`, detail: `Its top reaches ${inches(top)} standing.`, ids: [o.id] });
   }
 
-  for (const o of floor.filter(z => z.kind === 'bed')) {
+  if (asked('bed')) for (const o of floor.filter(z => z.kind === 'bed')) {
     const b = aabb(o), others = rects.filter(z => z.o.id !== o.id && z.o.kind !== 'nightstand');
     const L = gap(b, dirOf(o, -1, 0), others, room), R = gap(b, dirOf(o, 1, 0), others, room), F = gap(b, dirOf(o, 0, 1), others, room);
     const best = Math.max(L.d, R.d), level = grade(best, 24, 16, tol);
@@ -175,7 +179,7 @@ export function runChecks(room: RoomSpec, sc: Scenario): Check[] {
       detail: `One side ${side(L)}, the other ${side(R)}, the foot ${side(F)}. Making it wants 24″ on one side.`, ids: [o.id] });
   }
 
-  {
+  if (asked('win')) {
     const hid = solid.filter(o => { const b = aabb(o); return b.z0 < 8 && b.x1 > win.u0 + 1 && b.x0 < win.u1 - 1 && o.h > win.v0 + 0.5; });
     for (const o of hid) {
       const b = aabb(o), share = (Math.min(b.x1, win.u1) - Math.max(b.x0, win.u0)) / (win.u1 - win.u0);
@@ -183,14 +187,14 @@ export function runChecks(room: RoomSpec, sc: Scenario): Check[] {
     }
   }
 
-  for (const m of sc.objects.filter(o => o.kind === 'monitor')) {
+  if (asked('glare')) for (const m of sc.objects.filter(o => o.kind === 'monitor')) {
     if (m.x < win.u0 - 12 || m.x > win.u1 + 12) continue;
     const f = dirOf(m, 0, 1);
     if (f === 2 && m.z < 60) out.push({ id: `glare-${m.id}`, level: 'info', title: 'The window is behind the screen', detail: 'By day you look into the light: lower a shade, or turn the desk so the window is to your side.', ids: [m.id] });
     if (f === 3) out.push({ id: `glare-${m.id}`, level: 'info', title: 'The screen faces the window', detail: 'Daylight will reflect in it. A window to the side of the desk avoids both glare and backlight.', ids: [m.id] });
   }
 
-  {
+  if (asked('fan')) {
     const H = room.wallHeight + room.crown, blades = H - room.fan.drop, lights = blades - 8, reach = room.fan.hub + room.fan.blade;
     const cx = room.width / 2, cz = room.depth / 2;
     const pad = floor.find(o => o.kind === 'walkingPad' && Math.hypot(o.x - cx, o.z - cz) < reach + Math.max(o.w, o.d) / 2);
@@ -202,7 +206,7 @@ export function runChecks(room: RoomSpec, sc: Scenario): Check[] {
       detail: `The blades are ${inches(blades)} off the floor and the light kit about ${inches(lights)}. At ${inches(room.person)} tall${pad ? `, on the walking pad (${inches(lift)})` : ''}, that leaves ${inches(gap)} under the ${nearLights ? 'lights' : 'blades'}.`, ids: pad ? [pad.id] : [] });
   }
 
-  {
+  if (asked('vines')) {
     const v = vineTotals(sc);
     if (v.pieces) {
       const short = v.strands > STRANDS, dim = v.lit > LIGHT_STRING + 6;
@@ -215,7 +219,17 @@ export function runChecks(room: RoomSpec, sc: Scenario): Check[] {
   return out.sort((a, b) => order.indexOf(a.level) - order.indexOf(b.level));
 }
 
-export const toFix = (checks: Check[], leave: string[] = []) => checks.filter(c => (c.level === 'fail' || c.level === 'warn') && !leave.includes(c.id));
+const known = new WeakMap<Scenario, { room: RoomSpec; checks: Check[] }>();
+export function checksOf(room: RoomSpec, sc: Scenario): Check[] {
+  let had = known.get(sc);
+  if (had?.room !== room) known.set(sc, had = { room, checks: runChecks(room, sc) });
+  return had.checks;
+}
+
+const wrong = (c: Check) => c.level === 'fail' || c.level === 'warn', isLeft = (c: Check, leave: string[]) => leave.includes(c.id) || (!!c.formerly && leave.includes(c.formerly));
+export const toFix = (checks: Check[], leave: string[] = []) => checks.filter(c => wrong(c) && !isLeft(c, leave));
+export const leftAsIs = (checks: Check[], leave: string[] = []) => checks.filter(c => wrong(c) && isLeft(c, leave));
+export const broughtBack = (c: Check, checks: Check[], leave: string[] = []) => [...new Set([...leave.filter(id => id !== c.formerly), ...(c.formerly && leave.includes(c.formerly) ? checks.filter(x => wrong(x) && x.formerly === c.formerly).map(x => x.id) : [])])].filter(id => id !== c.id);
 
 export interface Change { label: string; from: string; to: string; better: boolean | null }
 export function changes(a: Check[], b: Check[]): Change[] {

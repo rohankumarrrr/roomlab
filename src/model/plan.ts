@@ -5,6 +5,7 @@ const r2 = (v: number) => Math.round(v * 100) / 100;
 export type Stage = 'bought' | 'have' | 'picked' | 'options' | 'guess';
 export const STAGE_LABEL: Record<Stage, string> = { bought: 'Bought', have: 'Have it', picked: 'Picked', options: 'Comparing', guess: 'Guess' };
 
+export const shortName = (title: string) => title.split(/[,|(]| [–-] /)[0].trim();
 export const pickOf = (it: PlanItem): PlanOption | null => (it.pick && (it.options || []).find(o => o.id === it.pick)) || null;
 export function stageOf(it: PlanItem): Stage {
   if (it.paid && it.paid.amount != null) return 'bought';
@@ -80,6 +81,8 @@ export function scenarioPlan(plan: Plan, choices: Record<string, string>, drafts
   };
 }
 
+export const inLayout = (plan: Plan, sc: Scenario, drafts: Record<string, Draft[]>): Plan => scenarioPlan(plan, sc.reference ? {} : sc.choices, drafts);
+
 export const slotOf = (o: Obj) => o.slot || o.id;
 export const NOW = 'now';
 const priceOf = (o: Obj): number | null => (typeof o.props.price === 'number' ? o.props.price : null);
@@ -97,5 +100,6 @@ export function ownPlan(design: Design, sc: Scenario): Plan {
       ...(got === 'bought' ? { paid: { amount: price || 0, date: '' } } : {}),
     });
   }
+  for (const { paid, qty } of items.values()) if (paid) paid.amount = r2((paid.amount || 0) * (qty || 1));
   return { name: sc.name, kind: 'list', cap: design.budget ?? null, items: [...items.values()] };
 }

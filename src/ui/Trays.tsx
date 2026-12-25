@@ -6,7 +6,7 @@ import type { Entry } from '../model/catalog';
 import { changes } from '../model/checks';
 import { inches, money } from '../model/geom';
 import { COLOURS, FAMILIES, FEW, paintOrder, PAINT_STORE, BRAND, PRICED, SAMPLE, samePaint, SUPPLIES, TIERS, toPaint, USUAL_TIER } from '../model/paints';
-import { slotOf } from '../model/plan';
+import { shortName, slotOf } from '../model/plan';
 import { clock, compassName, dayAt, sunAt, sunDir } from '../model/sun';
 import type { LightState, Paint } from '../model/types';
 import { WALL_NAME, WALLS } from '../model/types';
@@ -15,7 +15,7 @@ import { activeOf, useStore } from '../store';
 import type { Target, Undo } from '../store';
 import { dragsPiece } from '../three/InRoom';
 import { addToRoom } from '../three/stage';
-import { Color, Ico, Num, Seg, Sideways, Slider, Switch } from './kit';
+import { Color, hush, hushSearch, Ico, Num, Seg, Sideways, Slider, Switch } from './kit';
 import { ProductForm } from './Link';
 import { fitOf, pluralOf, sizeOf, themesFor, versus } from './options';
 import type { Option } from './options';
@@ -54,7 +54,7 @@ export function Furnish() {
   return (
     <Tray name="Furnish" className="furnish" head={
       <>
-        <label className="field find"><Ico name="search" s /><input value={q} placeholder="Find a piece" aria-label="Find a piece" onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key !== 'Escape' || q) e.stopPropagation(); if (e.key === 'Escape') setQ(''); }} /></label>
+        <label className="field find"><Ico name="search" s /><input value={q} placeholder="Find a piece" aria-label="Find a piece" onChange={e => setQ(e.target.value)} onKeyDown={e => hushSearch(e, q, setQ)} /></label>
         <Sideways className="chips" role="group" aria-label="Kinds of piece">{chips.map(c => <button key={c} type="button" className={`b${!find && group === c ? ' lens' : ''}`} aria-pressed={!find && group === c} onClick={() => { setGroup(c); setQ(''); }}>{c}</button>)}</Sideways>
         {!phone && <button type="button" className="b sec" onClick={() => act({ do: 'deep', on: true })}><Ico name="link" s />Add from a link</button>}
         <Close />
@@ -117,7 +117,7 @@ export function TryOthers() {
     </Tray>
   );
 }
-const short = (t: string) => { const s = t.split(/[,|(]| [–-] /)[0].trim(); return s.length > 26 ? `${s.slice(0, 25).trim()}…` : s; };
+const short = (t: string) => { const s = shortName(t); return s.length > 26 ? `${s.slice(0, 25).trim()}…` : s; };
 
 const TARGETS: Target[] = ['all', ...WALLS, 'ceiling', 'trim'];
 const targetName = (t: Target) => (t === 'all' ? 'Whole room' : t === 'ceiling' ? 'Ceiling' : t === 'trim' ? 'Trim' : WALL_NAME[t]);
@@ -146,7 +146,7 @@ export function PaintTray() {
       {deep && <Back to={phone ? '' : 'Fewer colours'} />}
       {phone || deep
         ? <label className="field pick"><select aria-label="What to paint" value={target} onChange={e => useStore.setState({ target: e.target.value as Target })}>{TARGETS.map(t => <option key={t} value={t}>{targetName(t)}</option>)}</select></label>
-        : <Seg label="What to paint" value={target === 'all' ? 'all' : 'part'} options={[['part', wall || target === 'all' ? targetName(wall || 'window') : targetName(target)], ['all', 'Whole room']]} onChange={v => useStore.setState({ target: v === 'all' ? 'all' : 'window' })} />}
+        : <Seg label="What to paint" value={target === 'all' ? 'all' : 'part'} options={[['part', wall || target === 'all' ? targetName(wall || 'window') : targetName(target)], ['all', 'Whole room']]} onChange={v => useStore.setState({ target: v === 'all' ? 'all' : target === 'all' ? 'window' : target })} />}
       <span className="g el"><b className="w">{current.name}</b>{!phone && <span className="dim hint">{sc.reference ? ' · The room as it is' : gallons ? ` · ${count(gallons, 'gallon')}, two coats, about ${money(gallons * order.tier.gal)}` : ' · Click a wall to paint it'}</span>}</span>
       {!phone && buttons}
     </>
@@ -162,7 +162,7 @@ export function PaintTray() {
     <Tray name="All colours" className="deep paint" head={head} foot={phone && buttons}>
       <div className="cols">
         <div className="stack">
-          <label className="field"><Ico name="search" s /><input value={q} placeholder={`Search ${[COLOURS.length, BRAND, 'colours'].filter(Boolean).join(' ')}`} aria-label="Search a colour’s name or code" onChange={e => setQ(e.target.value)} onKeyDown={e => { if (e.key !== 'Escape' || q) e.stopPropagation(); if (e.key === 'Escape') setQ(''); }} /></label>
+          <label className="field"><Ico name="search" s /><input value={q} placeholder={`Search ${[COLOURS.length, BRAND, 'colours'].filter(Boolean).join(' ')}`} aria-label="Search a colour’s name or code" onChange={e => setQ(e.target.value)} onKeyDown={e => hushSearch(e, q, setQ)} /></label>
           {!list.length && <p className="none">No {BRAND && `${BRAND} `}colour called “{q.trim()}”. Try part of its name, or pick any colour on the right.</p>}
           {FAMILIES.map(([f, name]) => { const cs = list.filter(c => c.family === f); return cs.length ? <div key={f}><h3 className="m">{name}</h3><div className="swatches">{cs.map(c => swatch(toPaint(c)))}</div></div> : null; })}
         </div>
@@ -218,11 +218,11 @@ export function LightTray() {
   );
   const pct = (h: number) => `${(h / 24) * 100}%`, sunrise = clock(day.rise), sunset = clock(day.set), dusk = 0.8;
   const stops = [[0, '#16142E'], [day.rise - dusk, '#1C1A3A'], [day.rise, '#5B6FA8'], [day.rise + 1.6, '#A9D3EE'], [12, '#F4F7FA'], [day.set - 1.6, '#A9D3EE'], [day.set, '#7B6BB4'], [day.set + dusk, '#1C1A3A'], [24, '#16142E']];
-  const need = 3 + lamps.length, bulbs = remote?.items.find(i => HOME.opens[i.id] === 'light'), pack = bulbs?.options.find(o => o.id === bulbs.pick), packSize = pack ? +(pack.title.match(/(\d+)\s*-?\s*pack/i)?.[1] || 0) : 0, owned = lamps.filter(o => o.slot && HOME.ownBulb.has(o.slot)).length;
+  const need = 3 + lamps.length, bulbs = remote?.items.find(i => HOME.opens[i.id] === 'light'), pack = bulbs?.options.find(o => o.id === bulbs.pick), packSize = pack ? +(pack.title.match(/(\d+)\s*-?\s*pack/i)?.[1] || 0) : 0, owned = lamps.filter(o => o.slot && HOME.ownBulb.has(o.slot)).length, spare = packSize - (need - owned);
   return (
     <Tray name="Light" className={deep ? 'deep light' : 'light'} head={head}>
       <div className="day">
-        <input type="range" min={0} max={24} step={0.25} value={hour} aria-label="Time of day" aria-valuetext={clock(hour)} style={{ '--day': `linear-gradient(90deg, ${stops.map(([h, c]) => `${c} ${pct(h as number)}`).join(', ')})` } as React.CSSProperties} onChange={e => set({ hour: +e.target.value, sun: true, studio: false }, { join: 'hour' })} onKeyDown={e => { if (e.key !== 'Escape') e.stopPropagation(); }} />
+        <input type="range" min={0} max={24} step={0.25} value={hour} aria-label="Time of day" aria-valuetext={clock(hour)} style={{ '--day': `linear-gradient(90deg, ${stops.map(([h, c]) => `${c} ${pct(h as number)}`).join(', ')})` } as React.CSSProperties} onChange={e => set({ hour: +e.target.value, sun: true, studio: false }, { join: 'hour' })} onKeyDown={hush} />
         <div className="marks m n" aria-hidden="true"><span style={{ left: pct(day.rise) }}>{phone ? sunrise : `Sunrise ${sunrise}`}</span><span style={{ left: '50%' }}>Noon</span><span style={{ left: pct(day.set) }}>{phone ? sunset : `Sunset ${sunset}`}</span></div>
       </div>
       {phone && times}
@@ -247,7 +247,7 @@ export function LightTray() {
             <Switch label="Studio light" about="Even and white, for judging paint" on={l.studio} onChange={v => set({ studio: v })} />
             <Switch label="Fan lights" on={l.fan} onChange={v => set({ fan: v, studio: false })} />
             {lamps.map(o => <Switch key={o.id} label={o.name} on={!!o.props.on} onChange={v => useStore.getState().patchObj(o.id, {}, { on: v })} />)}
-            <p className="m">{count(need, 'bulb')}: 3 in the fan{lamps.length ? ` and ${lamps.length} in ${lamps.length === 1 ? 'a lamp' : 'lamps'}` : ''}.{packSize ? ` The ${packSize}-pack on your list ${need > packSize ? 'isn’t enough' : `leaves ${packSize - need} spare`}.` : ''}{owned ? ` ${owned === 1 ? 'One lamp has its' : `${owned} lamps have their`} bulb already.` : ''}</p>
+            <p className="m">{count(need, 'bulb')}: 3 in the fan{lamps.length ? ` and ${lamps.length} in ${lamps.length === 1 ? 'a lamp' : 'lamps'}` : ''}.{packSize ? ` The ${packSize}-pack on your list ${spare < 0 ? 'isn’t enough' : spare ? `leaves ${spare} spare` : 'is just enough'}.` : ''}{owned ? ` ${owned === 1 ? 'One lamp has its' : `${owned} lamps have their`} bulb already.` : ''}</p>
           </div>
         </div>
       )}
@@ -268,7 +268,7 @@ export function CompareTray() {
     ];
   }, [design, sc, other, remote]);
   if (!other || !seen) return null;
-  const leave = () => act({ do: 'compare', on: false }), use = () => { leave(); edit(d => { d.activeId = other.id; }, 'none'); };
+  const leave = () => act({ do: 'compare', on: false }), use = () => { leave(); edit(d => { d.activeId = other.id; }, 'hand'); };
   const buttons = <><button type="button" className="b" onClick={leave}>Stay here</button><button type="button" className="b pri keep" onClick={use}><span className="el">Use {other.name}</span></button></>;
   return (
     <Tray name="What changes" className="compare" head={

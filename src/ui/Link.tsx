@@ -1,17 +1,16 @@
 import { useLayoutEffect, useState } from 'react';
-import { KIND_LABEL, kindForName, plainEntry } from '../model/catalog';
+import { hangsOnAWall, KIND_LABEL, kindForName } from '../model/catalog';
 import { inches } from '../model/geom';
-import { isFinal, slotOf } from '../model/plan';
-import { beddingSpec, chooseDims, colorFromImage, colorFromWords, guessKind, readLink, shape, specFor } from '../model/product';
-import type { Guess, Part, Product } from '../model/product';
-import type { Kind, Plan } from '../model/types';
+import { isFinal, shortName, slotOf } from '../model/plan';
+import { beddingSpec, chooseDims, colorFromImage, colorFromWords, guessKind, givesASize, listedHeight, readLink, shape, specFor, whoGaveTheSize } from '../model/product';
+import type { Given, Guess, Offered, Part, Product } from '../model/product';
+import type { Kind, Plan, Spec } from '../model/types';
 import { HOME } from '../home';
 import { HOSTED, pictureOf } from '../io';
 import { activeOf, useStore } from '../store';
 import { addToRoom } from '../three/stage';
-import { Color, Num, Text } from './kit';
+import { Color, hush, Num, Text } from './kit';
 
-const WALL_KINDS = new Set(['art', 'wallShelf', 'mirror']);
 const KINDS = (Object.keys(KIND_LABEL) as Kind[]).sort((a, b) => KIND_LABEL[a].localeCompare(KIND_LABEL[b]));
 
 const openItems = (plan: Plan | null) => (plan ? plan.items.filter(i => !isFinal(i) && !HOME.noShape.has(i.id)) : []);
@@ -25,21 +24,19 @@ export function ProductForm({ item, onDone, backed, link = '' }: { item?: { id: 
   const sc = activeOf(design), current = item ? sc.objects.find(o => slotOf(o) === item.id) : undefined;
   const dress = item ? (/mattress/i.test(item.name) ? 'mattress' : item.id === HOME.keycaps ? 'keycaps' : null) : null;
   const startKind: Guess = item ? (item.id === HOME.bedding ? 'bedding' : current ? current.kind : kindForName(item.name) || 'box') : 'box';
-  const base = (k: Guess) => (current && current.kind === k ? current : plainEntry(k === 'bedding' ? 'box' : k));
   const [url, setUrl] = useState(link), [busy, setBusy] = useState(false), [prod, setProd] = useState<Product | null>(null);
   const [title, setTitle] = useState(''), [price, setPrice] = useState(0), [store, setStore] = useState('');
   const [kind, setKind] = useState<Guess>(startKind), [target, setTarget] = useState(item ? item.id : '');
-  const [w, setW] = useState(base(startKind).w), [d, setD] = useState(base(startKind).d), [h, setH] = useState(base(startKind).h);
+  const [given, setGiven] = useState<Given>({}), [typed, setTyped] = useState<ReadonlySet<string>>(new Set()), [quote, setQuote] = useState('');
   const [color, setColor] = useState('#8f8a96'), [fromWords, setFromWords] = useState<string | null>(null), [fromImage, setFromImage] = useState<string | null>(null);
-  const [found, setFound] = useState(false), [sizes, setSizes] = useState<{ parts: Part[]; text: string }[]>([]);
+  const [sizes, setSizes] = useState<Offered[]>([]);
   const [byHand, setByHand] = useState(HOSTED);
   const [thick, setThick] = useState(10), [mod, setMod] = useState('#8c7868'), [accent, setAccent] = useState('#4a3a30');
 
-  const useParts = (parts: Part[] | null, k: Guess) => {
-    const s = shape(parts, k), b = base(k);
-    setW(s.w ?? b.w); setD(s.d ?? b.d); setH(s.h ?? b.h);
-    setFound(s.w != null && (s.d != null || s.h != null));
-  };
+  const productUrl = prod && prod.ok ? prod.url : /^https?:\/\//.test(url.trim()) ? url.trim() : undefined;
+  const made = kind === 'bedding' ? beddingSpec(color) : specFor(kind, given, color, title, productUrl, current), spec: Spec = typed.size ? { ...made, dims: 'yours' } : made;
+  const useParts = (parts: Part[] | null, k: Guess, dims = prod?.dims) => { setGiven(shape(parts, k)); setTyped(new Set()); setQuote([dims, ...(dims?.all || [])].find(s => s?.parts === parts)?.text || ''); };
+  const typeSize = (size: Given) => { setGiven(g => ({ ...g, ...size })); setTyped(t => new Set([...t, ...Object.keys(size)])); };
   const read = async () => {
     if (!/^https?:\/\//.test(url.trim())) { say('Paste the product page’s full link, starting with https://', 'bad'); return; }
     setBusy(true); setByHand(false);
@@ -49,33 +46,30 @@ export function ProductForm({ item, onDone, backed, link = '' }: { item?: { id: 
     const k: Guess = item ? startKind : guessKind(p.title);
     setTitle(p.title); setPrice(p.price || 0); setStore(p.store); setKind(k);
     if (!item) setTarget(matchItem(plan, k));
-    useParts(chooseDims(p.dims, k, `${item ? item.name : ''} ${p.title}`), k);
+    useParts(chooseDims(p.dims, k, item ? item.name : '', p.title), k, p.dims);
     setSizes(p.dims && p.dims.all ? p.dims.all : []);
     if (dress === 'mattress') { const t = (p.dims ? p.dims.parts.map(x => x.v) : []).filter(v => v >= 4 && v <= 16).sort((a, b) => a - b)[0], m = p.title.match(/(\d{1,2})\s?(?:"|”|″|-?inch)/i); setThick(t || (m ? +m[1] : 10)); }
     const words = colorFromWords(p.color, p.title);
     setFromWords(words); if (words) setColor(words);
     if (p.image) colorFromImage(p.image).then(c => { setFromImage(c); if (c && !words) setColor(c); });
   };
-  const changeKind = (k: Guess) => { setKind(k); if (prod && prod.ok) useParts(chooseDims(prod.dims, k, title), k); else { const b = base(k); setW(b.w); setD(b.d); setH(b.h); } if (!item) setTarget(matchItem(plan, k)); };
+  const changeKind = (k: Guess) => { setKind(k); useParts(prod && prod.ok ? chooseDims(prod.dims, k, title) : null, k); if (!item) setTarget(matchItem(plan, k)); };
 
   const add = () => {
-    const link = prod && prod.ok ? prod.url : /^https?:\/\//.test(url.trim()) ? url.trim() : undefined;
-    const draft = { title: title.trim(), price: price || null, store: store.trim() || undefined, url: link, image: prod && prod.image ? prod.image : undefined };
+    if (kind === 'bedding' && !target && !sc.objects.some(o => o.kind === 'bed')) { say('This layout has no bed to put it on. Add a bed first.', 'bad'); return; }
+    const draft = { title: title.trim(), price: price || null, store: store.trim() || undefined, url: productUrl, image: prod && prod.image ? prod.image : undefined };
     if (dress === 'mattress' && target) addDraft(target, draft, { kind: 'bed', target: 'bed', w: 0, d: 0, h: 0, dims: 'yours', props: { mattress: thick } });
     else if (dress === 'keycaps' && target) addDraft(target, draft, { kind: 'keyboard', target: 'keyboard', w: 0, d: 0, h: 0, dims: 'yours', props: { capAlpha: color, capMod: mod, capAccent: accent } });
     else if (kind === 'bedding') {
-      const spec = beddingSpec(color);
       if (target) addDraft(target, draft, spec);
       else editScene(s => { for (const o of s.objects) if (o.kind === 'bed') Object.assign(o.props, spec.props); });
     } else {
-      const spec = specFor(kind, { w, d, h }, color, title, link);
-      spec.dims = found ? 'listed' : 'yours';
       if (target) {
         addDraft(target, draft, spec);
         if (!activeOf(useStore.getState().design).objects.some(o => slotOf(o) === target)) placeItem(target);
       } else {
-        addToRoom({ kind, name: draft.title.split(/[,|(–-]/)[0].trim().slice(0, 40) || KIND_LABEL[kind], w: spec.w, d: spec.d, h: spec.h,
-          props: { ...(spec.props || {}), link: draft.url, price: draft.price, store: draft.store } }, WALL_KINDS.has(kind));
+        addToRoom({ kind, name: shortName(draft.title).slice(0, 40) || KIND_LABEL[kind], w: spec.w, d: spec.d, h: spec.h,
+          props: { ...(spec.props || {}), link: draft.url, price: draft.price, store: draft.store } }, hangsOnAWall(kind));
       }
     }
     onDone();
@@ -90,7 +84,7 @@ export function ProductForm({ item, onDone, backed, link = '' }: { item?: { id: 
     <div className="linkform" onKeyDown={e => { if (e.key === 'Escape' && !busy) { e.stopPropagation(); onDone(); } }}>
       <div className="stack">
         <div className="row">
-          <label className="field g"><input value={url} placeholder={HOSTED ? 'Its link, if you have one' : 'Paste a product link'} aria-label="Product link" onChange={e => setUrl(e.target.value)} onKeyDown={e => { if (e.key !== 'Escape') e.stopPropagation(); if (e.key === 'Enter' && !HOSTED) read(); }} autoFocus={!item && !HOSTED} /></label>
+          <label className="field g"><input value={url} placeholder={HOSTED ? 'Its link, if you have one' : 'Paste a product link'} aria-label="Product link" onChange={e => setUrl(e.target.value)} onKeyDown={e => { hush(e); if (e.key === 'Enter' && !HOSTED) read(); }} autoFocus={!item && !HOSTED} /></label>
           {!HOSTED && <button type="button" className={`b ${showFields ? 'sec' : 'pri'}`} disabled={busy || !url.trim()} onClick={read}>{busy ? 'Reading…' : 'Read it'}</button>}
         </div>
         {busy && <p className="m" role="status">Opening the page. Stores that block a plain request are opened in Chrome, which takes a few seconds.</p>}
@@ -130,21 +124,21 @@ export function ProductForm({ item, onDone, backed, link = '' }: { item?: { id: 
           {dress === 'mattress' && <div className="kv"><span>Thickness</span><Num value={thick} onChange={setThick} min={4} max={16} /></div>}
           {kind !== 'bedding' && !dress && (
             <>
-              {sizes.length > 1 && (
+              {(sizes.length > 1 || (sizes.length === 1 && !prod?.dims?.parts.length)) && (
                 <label className="field"><span className="pre">Sizes on the page</span>
                   <select onChange={e => useParts(sizes[+e.target.value].parts, kind)} defaultValue="">
-                    <option value="" disabled>Pick another</option>
-                    {sizes.map((s, i) => <option key={i} value={i}>{s.parts.map(p => `${inches(p.v)}${p.label ? ` ${p.label}` : ''}`).join(' × ')}</option>)}
+                    <option value="" disabled>{prod?.dims?.parts.length ? 'Pick another' : 'Pick one'}</option>
+                    {sizes.map((s, i) => <option key={i} value={i}>{s.parts.map(p => `${inches(p.v)}${p.label ? ` ${p.label}` : ''}`).join(' × ')}{s.before || s.text ? `: “${s.before || s.text}”` : ''}</option>)}
                   </select>
                 </label>
               )}
               <div className="grid3">
-                <Num value={w} onChange={v => { setW(v); setFound(false); }} pre="W" label="Width" min={0.1} />
-                <Num value={d} onChange={v => { setD(v); setFound(false); }} pre={WALL_KINDS.has(kind) ? 'Out' : 'D'} label="Depth" min={0.05} />
-                <Num value={h} onChange={v => { setH(v); setFound(false); }} pre="H" label="Height" min={0.05} />
+                <Num value={given.w ?? spec.w} onChange={w => typeSize({ w })} pre="W" label="Width" min={0.1} />
+                <Num value={given.d ?? spec.d} onChange={d => typeSize({ d })} pre={hangsOnAWall(kind) ? 'Out' : 'D'} label="Depth" min={0.05} />
+                <Num value={given.h ?? listedHeight(spec)} onChange={h => typeSize({ h })} pre="H" label="Height" min={0.05} />
               </div>
               <p className="m">
-                {prod && prod.ok ? (found ? `From the page: “${(prod.dims && prod.dims.text) || ''}”.` : 'The page gave no size, so this is the usual one for the kind: type the real one.') : 'Its size in inches.'}
+                {whoGaveTheSize(kind, given, typed, prod && prod.ok ? { quote, offers: sizes.length } : null, made.dims === 'listed' && !givesASize(given))}
                 {kind === 'bed' && ' For a bed, H is the height the store lists: the headboard’s, or the frame’s if it has none.'}
               </p>
             </>
@@ -154,7 +148,7 @@ export function ProductForm({ item, onDone, backed, link = '' }: { item?: { id: 
             {dress === 'keycaps' && <><Color value={mod} onChange={setMod} label="Modifiers" /><Color value={accent} onChange={setAccent} label="Accents" /></>}
             {fromWords && <button type="button" className="sw small" style={{ background: fromWords }} title="From its name" onClick={() => setColor(fromWords)} aria-label="Colour from its name" />}
             {fromImage && <button type="button" className="sw small" style={{ background: fromImage }} title="From its picture" onClick={() => setColor(fromImage)} aria-label="Colour from its picture" />}
-            {(fromWords || fromImage) && <span className="m">from its name{fromImage ? ' and picture' : ''}</span>}
+            {(fromWords || fromImage) && <span className="m">from its {[fromWords && 'name', fromImage && 'picture'].filter(Boolean).join(' and ')}</span>}
           </div>
           {!item && open.length > 0 && (
             <label className="field"><span className="pre">Goes under</span>

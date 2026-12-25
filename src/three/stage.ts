@@ -95,7 +95,7 @@ export function startDrag(e: ThreeEvent<PointerEvent>, o: Obj) {
           if (x.id === o.id) { x.wall = hit.wall; x.u = u; x.v = v; }
           else if (same && p.wall === me.wall) { x.u = p.u + du; x.v = p.v + dv; }
         }
-      }, 'none');
+      }, 'hand');
       return;
     }
     const hit = floorPoint(ev.clientX, ev.clientY, plane);
@@ -114,7 +114,7 @@ export function startDrag(e: ThreeEvent<PointerEvent>, o: Obj) {
         x.x = p.x + dx; x.z = p.z + dz;
         if (x.id === o.id && small) { if (support) x.on = support.id; else delete x.on; }
       }
-    }, 'none');
+    }, 'hand');
   };
   const up = () => {
     window.removeEventListener('pointermove', move);

@@ -11,7 +11,7 @@ import { ProductForm } from './Link';
 import { Likeness } from './Likeness';
 import { themeOf } from './options';
 import { backOut, SidePanel } from './Panel';
-import { act, open, piecesOf, useList } from './use';
+import { act, notOnTheirList, open, piecesOf, useList } from './use';
 import { Ways } from './Ways';
 
 function goInto(id: string, pieces: Obj[]) {
@@ -51,7 +51,7 @@ function Overview() {
       <Group title="To buy" lines={is('picked', 'options', 'guess')} />
       <Group title="Bought" lines={is('bought')} />
       <Group title="Already yours" lines={is('have')} />
-      {remote && <Group title={`In the room, not on ${HOME.connector!.name}’s list`} lines={loose} note="" />}
+      {remote && <Group title={notOnTheirList()} lines={loose} note="" />}
       {!some && <p className="none">Add a piece from Furnish and it shows up here.</p>}
       {!remote && some && (budget || design.budget != null
         ? <div className="row pad"><span className="g dim">Your budget</span><div className="short"><Num value={design.budget || 0} pre="$" unit="" step={50} min={0} digits={0} label="Your budget" onChange={v => edit(d => { if (v) d.budget = v; else delete d.budget; })} /></div></div>
@@ -65,7 +65,7 @@ function Item({ line, own }: { line: Line; own: boolean }) {
   const design = useStore(s => s.design), select = useStore(s => s.select), selection = useStore(s => s.selection), placeItem = useStore(s => s.placeItem), removeDraft = useStore(s => s.removeDraft), setPrice = useStore(s => s.setPrice), setGot = useStore(s => s.setGot), setSpec = useStore(s => s.setSpec), say = useStore(s => s.say);
   const sc = activeOf(design), pieces = piecesOf(sc, line.id), theme = themeOf(design, sc, line), [adding, setAdding] = useState(false), choice = choiceOf(line, sc.choices), key = specKey(line.id, choice || ''), spec = choice && choice !== NOW ? design.specs[key] : null;
   const locked = !!theme.locked || !!sc.reference, goes = HOME.opens[line.id], fits = !HOME.noShape.has(line.id) && !isCableItem(line) && !goes, Note = HOME.connector?.ItemNote, Piece = HOME.connector?.Piece, one = pieces[0], showing = theme.options.find(x => x.on);
-  const drop = (id: string, title: string) => { removeDraft(line.id, id); say(`Took “${title}” off the list.`, 'info', { label: 'Undo', run: () => useStore.getState().undo() }); };
+  const drop = (id: string, title: string) => { const undo = removeDraft(line.id, id); say(`Took “${title}” off the list.`, 'info', { label: 'Undo', run: undo }); };
   return (
     <SidePanel name={line.name} back={{ to: 'List', go: backOut }} title={line.name}>
       <p className="dim">{line.stage === 'bought' ? `Bought for ${money(line.paid!.amount, true)}${line.paid!.date ? ` on ${line.paid!.date}` : ''}, so it’s settled.` : line.stage === 'have' ? 'Already yours, so it costs nothing.' : line.stage === 'guess' ? `Nothing chosen yet: ${money(line.amount)} is a guess.` : `${money(line.amount, true)}${line.tax + line.ship > 0 ? ` with ${money(line.tax + line.ship, true)} of tax and shipping` : ''}.`}{line.note ? ` ${line.note}` : ''}</p>

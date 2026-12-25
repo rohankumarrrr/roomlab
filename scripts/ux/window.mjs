@@ -19,6 +19,15 @@ export async function theWindow(openPage, toolsFor, tally) {
   await press('1'); await cameraIs(page, 'orbit');
   await click(`${bar} [aria-label="Size, place and look"]`);
   await ok('⋯ opens its size, place and look', async () => (await st()).open === 'details' && seen(`${panel} input[aria-label=Width]`));
+  const sized = () => S(id => { const s = roomlab.getState(), o = s.design.scenarios.find(x => x.id === s.design.activeId).objects.find(z => z.id === id); return [o.w, o.d, o.h, o.x, o.z, s.past.length, s.future.length].join(); }, bed.id);
+  await S(id => { const s = roomlab.getState(); s.patchObj(id, { w: 55.875, d: 78.375, x: 88.0625 }); s.nudge(1, 0); s.undo(); }, bed.id); await drawn(page);
+  const untouched = await sized();
+  await $(`${panel} input[aria-label=Width]`).focus();
+  for (let i = 0; i < 6; i++) await press('Tab');
+  await ok('going through the number boxes without typing changes nothing, and Redo stays', async () => (await sized()) === untouched, async () => `${untouched} → ${await sized()}`);
+  await page.fill(`${panel} input[aria-label=Width]`, '56'); await press('Enter');
+  await ok('and a number that is typed is taken', async () => (await piece(o => o.id === bed.id)).w === 56);
+  await press('Meta+z'); await press('Meta+z');
   const picker = await until(() => page.$(`${panel} input[type=color]`));
   await picker.evaluate(el => { Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set.call(el, '#336699'); el.dispatchEvent(new Event('input', { bubbles: true })); });
   await drawn(page);
@@ -102,7 +111,26 @@ export async function theWindow(openPage, toolsFor, tally) {
   await click(`${tray} >> text=Stay here`); await ok('Stay here ends it', async () => !(await st()).compare && (await many('.stage')) === 1);
   await click('[data-part=layouts] button'); await click(`${pop} >> text=Compare`); const before = (await st()).active;
   await click(`${tray} .b.pri`); await ok('Use takes the other layout', async () => (await st()).active === other && !(await st()).compare);
-  await S(id => roomlab.getState().edit(d => { d.activeId = id; }, 'none'), before);
+  await S(id => roomlab.getState().edit(d => { d.activeId = id; }, 'hand'), before);
+  const alone = async () => !(await st()).compare && (await many('.stage')) === 1 && !(await many('.wipe')) && !(await many(`${tray}.compare`)), compared = async () => { await home(); await click('[data-part=layouts] button'); await click(`${pop} >> text=Compare`); await until(async () => (await st()).compare); };
+  const added = await S(id => { const s = roomlab.getState(); if (s.design.scenarios.length >= 3) return false; s.addScenario(id); s.edit(d => { d.activeId = id; }, 'hand'); return true; }, before);
+  const layouts = await S(() => roomlab.getState().design.scenarios.map(x => x.id)), third = layouts.find(id => id !== before && id !== other), choose = async id => { await click('[data-part=layouts] button'); await page.locator(`${pop} .laycard .show`).nth(layouts.indexOf(id)).click(); };
+  await compared(); await choose(third);
+  await ok('choosing a third layout goes on comparing with the same one', async () => { const s = await st(); return s.active === third && s.compare === other && (await many('.stage')) === 2 && new Set(await page.locator('.wipename').allInnerTexts()).size === 2; }, async () => JSON.stringify(await st()));
+  await choose(other);
+  await ok('choosing the layout it’s compared with ends comparing', async () => (await st()).active === other && alone(), async () => JSON.stringify(await st()));
+  if (added) await S(() => { roomlab.getState().undo(); roomlab.setState({ notice: null }); });
+  await S(id => roomlab.getState().edit(d => { d.activeId = id; }, 'hand'), before); await home();
+  await S(id => { const s = roomlab.getState(); s.setView({ compare: s.design.scenarios.filter(x => x.id !== id).at(-1).id }); s.removeScenario(id); }, before);
+  await ok('so does deleting the open one, when the one it’s compared with opens in its place', alone, async () => JSON.stringify(await st()));
+  await S(() => roomlab.getState().undo());
+  await S(([id, back]) => { const { edit, editScene } = roomlab.getState(), show = to => edit(d => { d.activeId = to; }, 'hand'); show(id); editScene(x => { x.objects[0].x += 1; }); show(back); }, [other, before]);
+  await compared(); await press('Meta+z');
+  await ok('so does an undo that goes back to the one it’s compared with', async () => (await st()).active === other && alone(), async () => JSON.stringify(await st()));
+  await S(id => roomlab.getState().edit(d => { d.activeId = id; }, 'hand'), before);
+  await compared(); await press('Meta+k'); await page.keyboard.type(bed.name); await press('ArrowDown'); await press('ArrowUp'); await press('Enter');
+  await ok('and picking a thing with ⌘K does too', async () => (await st()).sel === 1 && alone(), async () => JSON.stringify(await st()));
+  await home();
 
   await press('?'); await ok('? lists the keys', () => seen(`${pop} .keys`)); await press('Escape'); await ok('Esc closes the list', async () => !(await seen(pop)));
   await press('Meta+k'); await page.keyboard.type('paint the'); await press('Enter');
@@ -129,11 +157,11 @@ export async function theWindow(openPage, toolsFor, tally) {
   await ok('its Undo brings the layout back after another edit, and keeps that edit', async () => (await text('[data-part=layouts]')).includes('D · Second trial') && (await rotation()) === (turned.rot + 90) % 360);
   await home(); await S(k => { while (roomlab.getState().design.scenarios.length > k || roomlab.getState().past.length) roomlab.getState().undo(); }, n);
 
-  await S(() => roomlab.getState().edit(d => { d.activeId = d.scenarios.find(s => s.reference).id; }, 'none'));
+  await S(() => roomlab.getState().edit(d => { d.activeId = d.scenarios.find(s => s.reference).id; }, 'hand'));
   await ok('Today says what it is', () => seen(`${note} >> text=Plan in a copy`));
   await click(`${note} button:has-text("Plan in a copy")`);
   await ok('and makes a copy to change, with no name box left waiting', async () => (await st()).layouts === n + 1 && !(await scene()).reference && (await S(() => roomlab.getState().renaming)) === null);
-  await S(id => { roomlab.getState().undo(); roomlab.getState().edit(d => { d.activeId = id; }, 'none'); }, before);
+  await S(id => { roomlab.getState().undo(); roomlab.getState().edit(d => { d.activeId = id; }, 'hand'); }, before);
 
   await tool('Light');
   const lamps = () => S(() => roomlab.getState().design.scenarios.find(s => s.id === roomlab.getState().design.activeId).light);

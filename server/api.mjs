@@ -1,6 +1,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import crypto from 'node:crypto';
+import { designFile } from './design.mjs';
 import { HOSTS, ROUTES } from './home.mjs';
 import { readProduct } from './product.mjs';
 import { fetchPublic } from './web.mjs';
@@ -12,6 +13,11 @@ const ROOT = process.cwd();
 const DATA = process.env.ROOMLAB_DATA || path.join(ROOT, 'data');
 const UPLOADS = path.join(DATA, 'uploads');
 const DESIGN = path.join(DATA, 'design.json');
+const designs = designFile({
+  read: () => (fs.existsSync(DESIGN) ? fs.readFileSync(DESIGN, 'utf8') : null),
+  write(text, edited) { const next = DESIGN + '.tmp', when = new Date(edited); fs.mkdirSync(DATA, { recursive: true }); fs.writeFileSync(next, text); fs.utimesSync(next, when, when); fs.renameSync(next, DESIGN); },
+  editedAt: () => Math.round(fs.statSync(DESIGN).mtimeMs),
+});
 const IMAGE = { 'image/png': 'png', 'image/jpeg': 'jpg', 'image/webp': 'webp' };
 
 const send = (res, status, body) => {
@@ -71,16 +77,13 @@ async function handle(req, res) {
   if (p === '/api/design') {
     if (req.method === 'GET') {
       res.setHeader('x-roomlab-data', path.resolve(DATA));
-      if (!fs.existsSync(DESIGN)) return send(res, 200, { design: null });
-      return send(res, 200, { design: JSON.parse(fs.readFileSync(DESIGN, 'utf8')) });
+      return send(res, 200, designs.now(req.headers['x-roomlab-tag']));
     }
     if (req.method === 'PUT' && json()) {
       const body = JSON.parse((await readBody(req, 8 * 1024 * 1024)).toString('utf8'));
       if (!body || typeof body !== 'object' || !Array.isArray(body.scenarios)) return send(res, 400, { error: 'Not a design' });
-      fs.mkdirSync(DATA, { recursive: true });
-      fs.writeFileSync(DESIGN + '.tmp', JSON.stringify(body, null, 1));
-      fs.renameSync(DESIGN + '.tmp', DESIGN);
-      return send(res, 200, { ok: true });
+      const ago = req.headers['x-roomlab-ago'], { status, body: answer } = designs.save(body, req.headers['x-roomlab-tag'], ago === 'same' ? ago : Math.max(0, Math.round(+ago) || 0), req.headers['x-roomlab-edited']);
+      return send(res, status, answer);
     }
   }
 

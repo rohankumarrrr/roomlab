@@ -58,7 +58,9 @@ export const CATALOG: Entry[] = [
   { id: 'mirror', label: 'Mirror', group: 'Walls', kind: 'mirror', w: 20, d: 1, h: 60, props: { frame: '#1b1b1d' }, wall: true },
 ];
 
-export const plainEntry = (kind: Kind): Entry => CATALOG.find(e => e.kind === kind && !(e.props && e.props.model) && e.group !== 'Yours') || CATALOG.find(e => e.kind === kind) || entryById('box')!;
+const NOT_IN_THE_CATALOG: Partial<Record<Kind, Pick<Entry, 'w' | 'd' | 'h'>>> = { deskMat: { w: 31.5, d: 15.7, h: 0.15 }, keyboard: { w: 12.6, d: 4.9, h: 1.5 } };
+export const plainEntry = (kind: Kind): Entry => CATALOG.find(e => e.kind === kind && !(e.props && e.props.model) && e.group !== 'Yours') || CATALOG.find(e => e.kind === kind) || { ...entryById('box')!, ...NOT_IN_THE_CATALOG[kind] };
+export const hangsOnAWall = (kind: Kind) => !!plainEntry(kind).wall;
 export const entryById = (id: string): Entry | undefined => CATALOG.find(e => e.id === id);
 
 export const WOOD_CLOCK = '#e4d6c6';
@@ -97,13 +99,6 @@ export function kindForName(name: string): Kind | null {
   if (/poster|frame|print/.test(n)) return 'art';
   if (/mirror/.test(n)) return 'mirror';
   return 'box';
-}
-
-export function sizeFromTitle(title: string): { w: number; d: number } | null {
-  const m = title.match(/(\d{2,3}(?:\.\d+)?)\s*(?:"|”|″|in\.?|inch(?:es)?)?\s*[x×]\s*(\d{1,3}(?:\.\d+)?)/i);
-  if (!m) return null;
-  const a = +m[1], b = +m[2];
-  return a >= 8 && b >= 4 && a <= 120 && b <= 120 ? { w: Math.max(a, b), d: Math.min(a, b) } : null;
 }
 
 export const fromEntry = (e: Entry): Omit<Obj, 'id' | 'x' | 'z' | 'rot'> => ({ kind: e.kind, name: e.label.replace(/ \d.*$/, ''), w: e.w, d: e.d, h: e.h, props: { ...(e.props || {}) } });

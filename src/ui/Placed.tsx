@@ -45,7 +45,7 @@ export function useWin(): { win: Win; u: number } {
 
 export function usePlace(win: Win, s: Shell, words: Words, ask: Asked): Placed {
   return useMemo(() => place(win, s, words, ask),
-    [win, s.view, s.open, s.deep, s.picked, s.compare, s.bare, words.name, words.fit, words.cost, words.of, ask.note, ask.stays, ask.unsaved, ask.photo, ask.photos, ask.brief]);
+    [win, s.view, s.open, s.deep, s.picked, s.compare, s.bare, words.name, words.fit, words.cost, words.of, ask.note, ask.stays, ask.two, ask.unsaved, ask.photo, ask.photos, ask.brief]);
 }
 
 type Tag = 'div' | 'nav' | 'aside' | 'section' | 'header' | 'figure';

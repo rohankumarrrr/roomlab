@@ -1,9 +1,11 @@
 import { memo, useEffect, useMemo } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { buildDeskCables, cableModeOf } from '../model/cables';
+import { buildDeskCables, cablesDrawnFrom, desksWithCables } from '../model/cables';
+import { inLayout } from '../model/plan';
 import type { BaseboardRacewayLayout, BoxPart, CableRun, DeskCableLayout, LegChannelLayout, OutletPlacement, SpineLayout } from '../model/cables';
 import type { Plan, RoomSpec, Scenario } from '../model/types';
+import { useStore } from '../store';
 
 const noHit = () => {};
 const DOWN = new THREE.Vector3(0, -1, 0);
@@ -340,11 +342,15 @@ const SingleDeskCables = memo(function SingleDeskCables({ layout }: { layout: De
   );
 });
 
+export function usePlanAsDrawn(sc: Scenario): Plan | null {
+  const remote = useStore(s => s.remote), drafts = useStore(s => s.design.drafts), plan = useMemo(() => remote && inLayout(remote, sc, drafts), [remote, sc, drafts]), drawn = useMemo(() => cablesDrawnFrom(plan, sc), [plan, sc]);
+  return useMemo(() => plan, [sc, drawn]);
+}
+
 export function DeskCables({ room, sc, plan }: { room: RoomSpec; sc: Scenario; plan?: Plan | null }) {
   const layouts = useMemo(() => {
     const out: DeskCableLayout[] = [];
-    for (const o of sc.objects) {
-      if ((o.kind !== 'standingDesk' && o.kind !== 'desk') || cableModeOf(o) === 'off') continue;
+    for (const o of desksWithCables(sc)) {
       const layout = buildDeskCables(room, sc, o, plan);
       if (layout) out.push(layout);
     }

@@ -3,6 +3,7 @@ import { addPicture } from '../io';
 import { buildDeskCables, CABLE_INFO, CABLE_MODES, cableModeOf } from '../model/cables';
 import type { DeskCableLayout } from '../model/cables';
 import { inches, money } from '../model/geom';
+import { inLayout } from '../model/plan';
 import { STRAND, vineLength } from '../model/vines';
 import type { Obj } from '../model/types';
 import { activeOf, useStore } from '../store';
@@ -32,7 +33,7 @@ function cableReadout(layout: DeskCableLayout): string {
 }
 
 function CableControls({ o, set }: { o: Obj; set: SetProps }) {
-  const design = useStore(s => s.design), plan = useStore(s => s.remote), sc = activeOf(design);
+  const design = useStore(s => s.design), remote = useStore(s => s.remote), sc = activeOf(design), plan = useMemo(() => remote && inLayout(remote, sc, design.drafts), [remote, sc, design.drafts]);
   const mode = cableModeOf(o), info = CABLE_INFO[mode];
   const layout = useMemo(() => buildDeskCables(design.room, sc, o, plan), [design.room, sc, o, plan]);
   const tracked = mode === 'channel' && !!layout?.hardware.onList;

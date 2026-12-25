@@ -56,5 +56,7 @@ Being pure functions, the first two can be tried exhaustively, with no browser.
 | Each control does what it says | `scripts/ux/window.mjs` |
 | Glass costs nothing you'd notice | `scripts/ux/pace.mjs` |
 | Only this app's own pages can read or save the design, and the product reader opens no private address | `scripts/models/server.mjs` |
+| A size on a store's page reads as the size it says, in feet and inches, inches, feet or metric, and fills the form only if the page says it's the product's | `scripts/models/sizes.mjs` |
+| An option on the list with no saved size gets the one its name says, or the usual size marked as a guess, and a saved size is never changed | `scripts/models/names.mjs` |
 
 Not covered: Safari and Firefox, a screen reader heard by a person, and real fingers on a real phone.

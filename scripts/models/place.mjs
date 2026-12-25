@@ -19,7 +19,7 @@ function shells() {
 }
 const ALL = shells();
 const WORDS = [{ name: 20, fit: 24, cost: 20, of: 0 }, { name: 420, fit: 66, cost: 62, of: 68 }];
-const ASKED = [{ note: false, stays: false, unsaved: false, photo: false, photos: false, brief: false }, { note: true, stays: false, unsaved: true, photo: true, photos: true, brief: false }, { note: true, stays: true, unsaved: false, photo: false, photos: true, brief: false }, { note: true, stays: false, unsaved: true, photo: true, photos: true, brief: true }];
+const ASKED = [{ note: false, stays: false, two: false, unsaved: false, photo: false, photos: false, brief: false }, { note: true, stays: false, two: false, unsaved: true, photo: true, photos: true, brief: false }, { note: true, stays: true, two: false, unsaved: false, photo: false, photos: true, brief: false }, { note: true, stays: false, two: false, unsaved: true, photo: true, photos: true, brief: true }, { note: true, stays: true, two: true, unsaved: true, photo: true, photos: true, brief: true }];
 const NOTCH = [{ top: 0, bottom: 0 }, { top: 47, bottom: 34 }];
 const LEAST_W = { layouts: 104, lens: 200, status: 70, history: 82, share: 44, undo: 44, more: 44, dock: 300, corner: 120, walk: 300, render: 300, plan: 44, picked: 300, tray: 300, side: 300, pop: 300, note: 180, photo: 60, back: 44 };
 const LEAST_H = { pop: LEAST_POP, tray: 104, side: 104 };

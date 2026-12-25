@@ -1,11 +1,14 @@
 import { pictureOf } from '../io';
 import { bedProps, DL7400_SIZE, lookFor, plainEntry } from './catalog';
-import type { Kind, Spec } from './types';
+import { findDims } from './lengths.ts';
+import type { Kind, Obj, Spec } from './types';
 
 export interface Part { v: number; label: string }
+export interface Given { w?: number; d?: number; h?: number }
+export interface Offered { parts: Part[]; text: string; before?: string; said?: boolean }
 export interface Product {
   ok: boolean; url: string; title: string; price: number | null; store: string; image: string; color: string;
-  dims: { parts: Part[]; text: string; all?: { parts: Part[]; text: string }[] } | null; via?: string[]; note?: string; description?: string;
+  dims: { parts: Part[]; text: string; all?: Offered[] } | null; via?: string[]; note?: string; description?: string;
 }
 
 export type Guess = Kind | 'bedding';
@@ -86,17 +89,18 @@ export function colorFromImage(url: string): Promise<string | null> {
 }
 
 const BED_WIDTH: [RegExp, number, number][] = [[/\bfull\b|double/i, 52, 58], [/queen/i, 59, 65], [/twin/i, 37, 42], [/king/i, 74, 81]];
-export function chooseDims(dims: Product['dims'], kind: Guess, hint: string): Part[] | null {
+export function chooseDims(dims: Product['dims'], kind: Guess, ...hints: string[]): Part[] | null {
   if (!dims) return null;
-  const want = BED_WIDTH.find(([re]) => re.test(hint));
+  const named = hints.map(hint => BED_WIDTH.filter(([re]) => re.test(hint))).find(widths => widths.length), want = named?.length === 1 ? named[0] : undefined;
   if (kind === 'bed' && want) {
     const fits = (parts: Part[]) => parts.length >= 2 && parts.some(p => p.v >= want[1] && p.v <= want[2]) && parts.some(p => p.v >= 70);
-    for (const c of [dims, ...(dims.all || [])]) if (fits(c.parts)) return c.parts;
+    const others = fits(dims.parts) ? [] : (dims.all || []).filter(size => size.said && fits(size.parts));
+    if (others.length === 1) return others[0].parts;
   }
   return dims.parts;
 }
 
-export function shape(parts: Part[] | null, kind: Guess): { w?: number; d?: number; h?: number } {
+export function shape(parts: Part[] | null, kind: Guess): Given {
   if (!parts || !parts.length) return {};
   const by = (l: string) => parts.find(p => p.label === l)?.v;
   if (kind === 'walkingPad' || kind === 'rug' || kind === 'deskMat' || kind === 'keyboard') {
@@ -117,6 +121,15 @@ export function shape(parts: Part[] | null, kind: Guess): { w?: number; d?: numb
   return { w: a, d: b };
 }
 
+const FROM_ABOVE = new Set<Kind>(['rug', 'deskMat', 'desk', 'standingDesk', 'bed', 'nightstand', 'bench', 'walkingPad', 'keyboard']), ON_A_WALL = new Set<Kind>(['art', 'mirror']);
+const MAY_BE_THE_EXTRAS = /\bwith\b[^,(|–—]*\d[^,(|–—]*[x×*]/i;
+export function sizeInName(name: string, kind: Kind): Given {
+  const parts = findDims('', name)?.parts || [], twoWillDo = ON_A_WALL.has(kind) || FROM_ABOVE.has(kind);
+  if (!parts.length || MAY_BE_THE_EXTRAS.test(name) || !(parts.every(p => p.label) || (parts.length === 2 && twoWillDo))) return {};
+  const given = shape(parts, kind);
+  return given.w != null && (ON_A_WALL.has(kind) ? given.h : given.d) != null ? given : {};
+}
+
 export function matLook(text: string, w = 45): Record<string, any> {
   const t = text.toLowerCase(), out: Record<string, any> = {};
   if (/\blip\b|lipped|w\/lip/.test(t)) Object.assign(out, { shape: 'lip', lipW: Math.round(w * 0.55), lipD: 12 });
@@ -125,18 +138,34 @@ export function matLook(text: string, w = 45): Record<string, any> {
   return out;
 }
 
-export function specFor(kind: Kind, size: { w?: number; d?: number; h?: number }, color: string | null, title = '', url = ''): Spec {
-  const base = plainEntry(kind);
+export const givesASize = (g: Given) => g.w != null && (g.d != null || g.h != null);
+export const listedHeight = (spec: Spec) => (spec.kind === 'bed' ? spec.props!.headboard || spec.h - spec.props!.mattress : spec.h);
+const SIDES: [keyof Given, string][] = [['w', 'width'], ['d', 'depth'], ['h', 'height']], NO_DEPTH = new Set<Guess>(['art', 'wallShelf', 'mirror']), NO_HEIGHT = new Set<Guess>(['rug', 'deskMat']);
+const inWords = (names: string[], last: string) => (names.length < 2 ? names.join('') : `${names.slice(0, -1).join(', ')} ${last} ${names[names.length - 1]}`);
+export function whoGaveTheSize(kind: Guess, given: Given, typed: ReadonlySet<string>, page: { quote: string; offers: number } | null, known: boolean): string {
+  const named = (is: (side: keyof Given) => boolean) => SIDES.filter(([side]) => !(side === 'd' && NO_DEPTH.has(kind)) && !(side === 'h' && NO_HEIGHT.has(kind)) && is(side)).map(([, name]) => name);
+  const byPage = SIDES.filter(([side]) => given[side] != null && !typed.has(side)), byHand = named(side => typed.has(side)), usual = known ? [] : named(side => given[side] == null), one = usual.length === 1;
+  const typeThem = `the usual one${one ? '' : 's'}: type the real one${one ? '' : 's'}.`;
+  if (known && !byPage.length && !byHand.length) return 'Roomlab knows the size of this one.';
+  const noSize = !page?.offers ? 'The page gave no size' : page.offers === 1 ? 'The page doesn’t say its size is this product’s' : 'The page doesn’t say which of its sizes is this product’s';
+  if (!byPage.length && !byHand.length) return `${page ? `${noSize}, so this` : 'Its size in inches. This'} is the usual one for the kind: ${page?.offers ? `pick ${page.offers === 1 ? 'the page’s' : 'one'} above, or ` : ''}type the real one.`;
+  if (!page) return `Its size in inches.${usual.length ? ` The ${inWords(usual, 'and')} ${one ? 'is' : 'are'} ${typeThem}` : ''}`;
+  const said = [byPage.length ? `From the page: “${page.quote}”.` : page.quote ? '' : `${noSize}.`, byHand.length ? `You typed the ${inWords(byHand, 'and')}.` : ''].filter(Boolean).join(' ');
+  if (!usual.length) return said;
+  return said + (byPage.length ? ` The page gives no ${inWords(usual, 'or')}, so ${one ? 'that’s' : 'those are'} ${typeThem}` : ` The ${inWords(usual, 'and')} ${one ? 'is' : 'are'} ${typeThem}`);
+}
+
+export function specFor(kind: Kind, given: Given, color: string | null, title = '', url = '', now?: Obj): Spec {
+  const base = plainEntry(kind), usual = now && now.kind === kind ? now : base;
   const look = kind === 'box' ? lookFor(title, url) : {};
   const known = look.model === 'dl7400' ? DL7400_SIZE : null;
-  const found = (size.w != null && (size.d != null || size.h != null)) || !!known;
-  const spec: Spec = { kind, w: size.w ?? known?.w ?? base.w, d: size.d ?? known?.d ?? base.d, h: size.h ?? known?.h ?? base.h, props: { ...(base.props || {}) }, dims: found ? 'listed' : 'estimate' };
+  const spec: Spec = { kind, w: given.w ?? known?.w ?? usual.w, d: given.d ?? known?.d ?? usual.d, h: given.h ?? known?.h ?? usual.h, props: { ...(base.props || {}) }, dims: givesASize(given) || known ? 'listed' : 'estimate' };
   const p = spec.props!;
   if (kind === 'box') Object.assign(p, look);
   if (kind === 'bed') {
     const malm = /\bmalm\b/i.test(`${title} ${url}`);
     const darkBrown = /dark[- ]brown/i.test(`${title} ${url}`);
-    const H = size.h, head = H != null && H >= 26 ? H : malm ? 39.375 : 0, deck = malm ? 11.5 : H != null && H < 26 ? H : 13;
+    const H = given.h, head = H != null && H >= 26 ? H : malm ? 39.375 : 0, deck = malm ? 11.5 : H != null && H < 26 ? H : 13;
     const tone = darkBrown && malm ? '#463b31' : color;
     Object.assign(p, bedProps({ headboard: head, headStyle: malm ? 'malm' : 'panel', foot: malm ? 15 : 0, legH: malm ? 8.25 : Math.max(2, Math.min(12, deck - 4)), mattress: 10 }));
     spec.h = deck + 10;
@@ -157,7 +186,7 @@ export function specFor(kind: Kind, size: { w?: number; d?: number; h?: number }
   if (kind === 'art' || kind === 'wallShelf' || kind === 'mirror') spec.d = base.d;
   if (kind === 'rug' || kind === 'deskMat') spec.h = base.h;
   if (kind === 'rug') Object.assign(p, matLook(title, spec.w));
-  if (kind === 'lamp' && spec.w === base.w && size.h != null) spec.w = spec.d = Math.max(3, Math.min(8, size.h * 0.6));
+  if (kind === 'lamp' && given.w == null && spec.w === base.w && given.h != null) spec.w = spec.d = Math.max(3, Math.min(8, given.h * 0.6));
   return spec;
 }
 export const beddingSpec = (duvet: string, pillow?: string, sheet?: string): Spec => ({ kind: 'bed', target: 'bed', w: 0, d: 0, h: 0, dims: 'yours', props: { duvet, pillow: pillow || duvet, sheet: sheet || '#f2f0ea', throw: null } });

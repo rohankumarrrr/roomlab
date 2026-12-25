@@ -1,19 +1,21 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { asset } from '../io';
+import type { Other } from '../io';
 import { inches } from '../model/geom';
 import type { WallId } from '../model/types';
 import { WALL_NAME } from '../model/types';
+import { TWO_IN_A_ROW } from '../place';
 import type { Open, View } from '../shell';
 import { looking } from '../shell';
-import { activeOf, saveNow, useScene, useShell, useStore } from '../store';
+import { activeOf, letGoOf, switchTo, tryAgain, useScene, useShell, useStore } from '../store';
 import { goHome, whenSettled } from '../three/framing';
 import { lampsOf, tracked } from '../three/InRoom';
 import { held } from '../three/stage';
 import { still, useStill } from '../three/still';
-import { Ico, rem, Seg } from './kit';
+import { ago, Ico, rem, Seg } from './kit';
 import type { LampAt } from '../three/InRoom';
 import type { IconName } from './kit';
+import { Photo } from './Photo';
 import { At, useOnPhone, usePlaced } from './Placed';
 import { act, count, open, useChecks, useCost } from './use';
 import { takePicture } from './files';
@@ -27,11 +29,11 @@ function Opener({ what, lit, className = 'b', label, title, children }: { what: 
 }
 
 export function LayoutsBar() {
-  const sc = useScene(), unsaved = useStore(s => s.unsaved), on = useStore(s => s.open === 'layouts');
+  const sc = useScene(), unsaved = useStore(s => s.unsaved), unkept = useStore(s => s.unkept), on = useStore(s => s.open === 'layouts');
   return (
     <At part="layouts" className="bar gl">
       <button type="button" data-opens="layouts" className={`b home${on ? ' lens' : ''}`} aria-expanded={on} aria-label={`Layouts. Now: ${sc.name}`} title={sc.name} onClick={() => open('layouts')}><img src={MARK} alt="" width="28" height="28" /><span className="w el">{sc.name}</span><Ico name="chev" s /></button>
-      {unsaved && <button type="button" className="b ic warn" onClick={saveNow} aria-label="Not saved. Try again" title="The design file couldn’t be written. Your changes are kept in this browser. Click to try again."><Ico name="warn" /></button>}
+      {unsaved && <button type="button" className="b ic warn" onClick={tryAgain} aria-label="Not saved. Try again" title={`Your changes aren’t in the design file yet. ${unkept ? 'This browser has no room to keep them, so leave this page open until they are.' : 'They’re kept in this browser, and Roomlab keeps trying.'} Click to try now.`}><Ico name="warn" /></button>}
     </At>
   );
 }
@@ -53,7 +55,7 @@ export function Status() {
 }
 
 function UndoButton() {
-  const undo = useStore(s => s.undo), can = useStore(s => s.past.length > 0 || (!!s.trial && s.trial !== s.design));
+  const undo = useStore(s => s.undo), can = useStore(s => (s.trial ? s.trial !== s.design : s.past.length > 0));
   return <button type="button" className="b ic" disabled={!can} onClick={undo} aria-label="Undo" title="Undo (⌘Z)"><Ico name="undo" /></button>;
 }
 export function RedoButton({ wide }: { wide?: boolean }) {
@@ -204,13 +206,18 @@ export function HoverTip() {
   return o && !coarse() ? <div ref={ref} className="hovertip gl" aria-hidden="true"><b className="w">{o.name}</b><span className="m n">{inches(o.w)} × {inches(o.wall ? o.h : o.d)}. Click to change it.</span></div> : null;
 }
 
+function whatIsKept([newest, ...older]: Other[]): string {
+  const when = newest.guessed ? '' : ago(new Date(newest.at).toISOString());
+  if (older.length) return `${older.length + 1} other versions are kept${newest.onlyHere || older.some(v => v.onlyHere) ? ', but only while this page is open.' : when ? `. The newest was changed ${when}.` : ', the newest first.'}`;
+  return `Changed in two places. The other ${newest.onlyHere ? 'is kept only while this page is open.' : when ? `version, changed ${when}, is kept.` : 'version is kept.'}`;
+}
 export function useNote() {
-  const notice = useStore(s => s.notice), sc = useScene(), s = useShell();
-  const copyFirst = !!sc.reference && looking(s);
-  return useMemo(() => ({ notice, copyFirst, any: !!notice || copyFirst }), [notice, copyFirst]);
+  const notice = useStore(s => s.notice), others = useStore(s => s.others), other = others[0], sc = useScene(), s = useShell();
+  const two = !notice && !!other, copyFirst = !!sc.reference && looking(s);
+  return useMemo(() => ({ notice, others, two, copyFirst, any: !!notice || two || copyFirst }), [notice, others, two, copyFirst]);
 }
 export function Note() {
-  const { notice, copyFirst } = useNote(), addScenario = useStore(s => s.addScenario), sc = useScene();
+  const { notice, others, two, copyFirst } = useNote(), other = others[0], { parts } = usePlaced(), addScenario = useStore(s => s.addScenario), sc = useScene();
   if (notice) return (
     <At part="note" className={`note gl ${notice.tone}`} role={notice.tone === 'bad' ? 'alert' : 'status'}>
       <span className="g">{notice.text}</span>
@@ -218,14 +225,21 @@ export function Note() {
       <button type="button" className="b ic" onClick={() => useStore.setState({ notice: null })} aria-label="Dismiss"><Ico name="x" s /></button>
     </At>
   );
+  if (two) return (
+    <At part="note" className={`note two gl${(parts.note?.w ?? 0) < TWO_IN_A_ROW ? ' narrow' : ''}`} role="status">
+      <span className="g">{whatIsKept(others)}</span>
+      <button type="button" className="b sec" onClick={() => switchTo(other)}>Switch to it</button>
+      <button type="button" className="b sec" onClick={() => letGoOf(other)}>Keep this one</button>
+    </At>
+  );
   return copyFirst ? <At part="note" className="note gl"><span className="g">This is the room as it is. Plan in a copy to change it.</span><button type="button" className="b sec" onClick={() => addScenario(sc.id)}>Plan in a copy</button></At> : null;
 }
 
 export function PhotoPip() {
-  const photo = useStore(s => s.view.photo), views = useStore(s => s.design.views), setView = useStore(s => s.setView), of = views.find(v => v.photo === photo);
-  if (!photo) return null;
+  const photo = useStore(s => s.view.photo), views = useStore(s => s.design.views), setView = useStore(s => s.setView), of = views.find(v => v.photo === photo), at = usePlaced().parts.photo;
+  if (!photo || !at) return null;
   return (
-    <At part="photo" as="figure" className="pip"><img src={asset(photo)} alt={`Your photo${of ? `, ${of.name.toLowerCase()}` : ''}`} /><figcaption className="el">{of ? of.name : 'Your photo'}</figcaption><button type="button" className="b ic gl" onClick={() => setView({ photo: null })} aria-label="Hide the photo" title="Hide the photo"><Ico name="x" s /></button></At>
+    <At part="photo" as="figure" className="pip"><Photo of={photo} wide={at.w} alt={`Your photo${of ? `, ${of.name.toLowerCase()}` : ''}`} /><figcaption className="el">{of ? of.name : 'Your photo'}</figcaption><button type="button" className="b ic gl" onClick={() => setView({ photo: null })} aria-label="Hide the photo" title="Hide the photo"><Ico name="x" s /></button></At>
   );
 }
 

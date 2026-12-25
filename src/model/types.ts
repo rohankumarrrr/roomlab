@@ -83,6 +83,7 @@ export interface Design {
   specs: Record<string, Spec>;
   drafts: Record<string, Draft[]>;
   views: SavedView[];
+  given?: string[];
   budget?: number;
 }
 

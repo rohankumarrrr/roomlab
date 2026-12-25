@@ -3,7 +3,7 @@ import type { Open, Shell, Side } from './shell';
 export interface Rect { x: number; y: number; w: number; h: number }
 export interface Win { w: number; h: number; top: number; bottom: number }
 export interface Words { name: number; fit: number; cost: number; of: number }
-export interface Asked { note: boolean; stays: boolean; unsaved: boolean; photo: boolean; photos: boolean; brief: boolean }
+export interface Asked { note: boolean; stays: boolean; two: boolean; unsaved: boolean; photo: boolean; photos: boolean; brief: boolean }
 export type Part = 'layouts' | 'lens' | 'status' | 'history' | 'share' | 'undo' | 'more' | 'dock' | 'corner' | 'walk' | 'render' | 'plan' | 'picked' | 'tray' | 'side' | 'pop' | 'note' | 'photo' | 'back';
 export type Size = 'wide' | 'phone' | 'phone-flat';
 export interface Frame { s: number; x: number; y: number }
@@ -46,6 +46,9 @@ function frameFor(win: Win, view: Shell['view'], clear: Rect, rest: Rect): Frame
   return { s, x, y: middle - win.h / 2 + 0.009 * win.h * s };
 }
 
+export const TWO_IN_A_ROW = 560;
+const twoHigh = (w: number) => (w < TWO_IN_A_ROW ? 112 : 64);
+const hasRoomForNote = (ask: Asked, s: Shell, clear: Rect) => ask.note && !(ask.two && (s.compare || (s.open && clear.h < STAYS)));
 const rowsOf = (ask: Asked) => (ask.photos ? 4 : 3);
 function wide(win: Win, s: Shell, words: Words, ask: Asked): Placed {
   const { w, h } = win, flat = h < 560, m = flat ? 8 : 16, top = win.top + m, low = h - win.bottom - (flat ? 8 : 20), gap = flat ? 8 : 12;
@@ -93,8 +96,8 @@ function wide(win: Win, s: Shell, words: Words, ask: Asked): Placed {
   if (s.view === 'plan' && !s.compare && floor - under >= planH && edge - m - PLAN.w - 8 >= 320) { parts.plan = { x: m, y: under + (floor - under - planH) / 2, w: PLAN.w, h: planH }; x0 = m + PLAN.w + 8; }
   const clear: Rect = { x: x0, y: under, w: edge - x0, h: floor - under };
   let ceiling = floor;
-  if (ask.note) {
-    const from = parts.plan ? x0 : m, room = Math.min(edge, w - m) - from, nw = Math.min(560, room), nh = nw < 460 ? 64 : 44;
+  if (hasRoomForNote(ask, s, clear)) {
+    const from = parts.plan ? x0 : m, room = Math.min(edge, w - m) - from, nw = Math.min(ask.two ? 640 : 560, room), nh = ask.two ? twoHigh(nw) : nw < 460 ? 64 : 44;
     parts.note = { x: from + (room - nw) / 2, y: floor - nh, w: nw, h: nh };
     ceiling -= nh + 8;
     if (ask.stays && clear.h >= STAYS) clear.h -= nh + 8;
@@ -151,7 +154,7 @@ function phone(win: Win, s: Shell, words: Words, ask: Asked): Placed {
   }
   const clear: Rect = { x: x0, y: under, w: w - x0, h: floor - under };
   let ceiling = floor;
-  if (ask.note) { const nx = Math.max(m, x0 + m); parts.note = { x: nx, y: floor - 64, w: w - m - nx, h: 64 }; ceiling -= 64 + gap; if (ask.stays && clear.h >= STAYS) clear.h -= 64 + gap; }
+  if (hasRoomForNote(ask, s, clear)) { const nx = Math.max(m, x0 + m), nw = w - m - nx, nh = ask.two ? twoHigh(nw) : 64; parts.note = { x: nx, y: floor - nh, w: nw, h: nh }; ceiling -= nh + gap; if (ask.stays && clear.h >= STAYS) clear.h -= nh + gap; }
   if (pop(s.open)) parts.pop = { x: m, y: under, w: inner, h: ceiling - under };
   if (ask.photo && !s.open && !s.compare) { const ph = Math.min(150, (ceiling - under) * 0.45); if (ph >= 60) parts.photo = { x: w - m - ph / 0.75, y: under, w: ph / 0.75, h: ph }; }
   return { size: flat ? 'phone-flat' : 'phone', parts, clear, frame: frameFor(win, s.view, clear, rest), showOf: false, shareWord: false };

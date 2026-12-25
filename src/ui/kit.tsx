@@ -2,12 +2,14 @@ import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from
 import type { HTMLAttributes, ReactNode } from 'react';
 
 export const hush = (e: React.KeyboardEvent) => { if (e.key !== 'Escape' && !(e.metaKey || e.ctrlKey)) e.stopPropagation(); };
+export const hushSearch = (e: React.KeyboardEvent, q: string, setQ: (q: string) => void) => { if (e.key === 'Escape' && q) { e.stopPropagation(); setQ(''); } else hush(e); };
 
 export function Num({ value, onChange, unit = '″', step = 0.5, min, max, pre, digits = 2, label }: { value: number; onChange: (v: number) => void; unit?: string; step?: number; min?: number; max?: number; pre?: string; digits?: number; label?: string }) {
   const show = (v: number) => String(Math.round(v * 10 ** digits) / 10 ** digits);
   const [text, setText] = useState(show(value));
   useEffect(() => setText(show(value)), [value]);
   const commit = (t: string) => {
+    if (t === show(value)) return;
     let v = parseFloat(t);
     if (!isFinite(v)) { setText(show(value)); return; }
     if (min != null) v = Math.max(min, v);
@@ -29,10 +31,16 @@ export function Num({ value, onChange, unit = '″', step = 0.5, min, max, pre, 
 export function Text({ value, onChange, placeholder, pre, label, live }: { value: string; onChange: (v: string) => void; placeholder?: string; pre?: string; label?: string; live?: boolean }) {
   const [text, setText] = useState(value);
   useEffect(() => setText(value), [value]);
+  const commit = () => {
+    if (live || text === value) return;
+    const typed = text.trim();
+    setText(typed || value);
+    if (typed && typed !== value) onChange(typed);
+  };
   return (
     <label className="field">
       {pre && <span className="pre">{pre}</span>}
-      <input value={text} placeholder={placeholder} aria-label={label || placeholder} onChange={e => { setText(e.target.value); if (live) onChange(e.target.value); }} onBlur={() => { if (!live && text !== value) onChange(text); }}
+      <input value={text} placeholder={placeholder} aria-label={label || placeholder} onChange={e => { setText(e.target.value); if (live) onChange(e.target.value); }} onBlur={commit}
         onKeyDown={e => { if (e.key === 'Enter') (e.target as HTMLInputElement).blur(); hush(e); }} />
     </label>
   );

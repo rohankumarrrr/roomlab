@@ -8,6 +8,7 @@ import { openings } from '../model/geom';
 import type { RoomSpec } from '../model/types';
 import { activeOf, useStore, withChildren } from '../store';
 import type { Overlay } from '../store';
+import { bakedByColour } from './baked';
 import { stage } from './stage';
 import { bakeMeanIntoColour } from './textures';
 
@@ -50,7 +51,9 @@ function collect(ids: string[] | null, withOutline: boolean): THREE.Scene | null
     const c = o.clone(true);
     c.visible = true;
     o.matrixWorld.decompose(c.position, c.quaternion, c.scale);
-    const drop: THREE.Object3D[] = [];
+    const drop: THREE.Object3D[] = [], many: THREE.InstancedMesh[] = [];
+    c.traverse((n: any) => { if (n.isInstancedMesh && n.visible && n.material?.isMeshStandardMaterial) many.push(n); });
+    for (const inst of many) if (inst.parent) { inst.parent.add(...bakedByColour(inst)); inst.removeFromParent(); }
     c.traverse((n: any) => {
       if (n.isLight || n.isLine || n.isLineSegments || n.isInstancedMesh || n.visible === false || (n.isMesh && !(n.material && n.material.isMeshStandardMaterial))) drop.push(n);
       else if (n.isMesh) n.material = lean(n.material);
@@ -113,6 +116,5 @@ export async function loadOverlay(file: File, room: RoomSpec): Promise<Overlay> 
   obj.position.sub(new THREE.Vector3((box.min.x + box.max.x) / 2, box.min.y, (box.min.z + box.max.z) / 2));
   const holder = new THREE.Group();
   holder.add(obj);
-  holder.userData.material = mat;
-  return { name: file.name, object: holder, x: room.width / 2, z: room.depth / 2, rot: 0, scale, opacity: 0.35, size: [size.x * scale, size.z * scale, size.y * scale] };
+  return { name: file.name, object: holder, material: mat, x: room.width / 2, z: room.depth / 2, rot: 0, scale, opacity: 0.35, size: [size.x * scale, size.z * scale, size.y * scale] };
 }

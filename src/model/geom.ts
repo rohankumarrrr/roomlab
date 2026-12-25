@@ -41,7 +41,11 @@ export function reconcile(r: RoomSpec) {
   const windowSum = w.fromLeft + w.outer + w.fromRight;
   const doorSum = c.fromRight + c.outer + c.toLeft;
   const corner = r.width - c.fromRight - c.outer - d.gap - d.outer;
-  return { windowSum, doorSum, corner, widthOff: r.width - r.measuredWidth, depthOff: r.depth - r.measuredDepth };
+  const [tape, drawn, atWindow, atDoor] = [r.measuredWidth, r.width, windowSum, doorSum].map(v => inches(v)), wallsAgree = atWindow === atDoor && atWindow === drawn;
+  const sums = atWindow === atDoor ? `Both walls add up to ${atWindow}` : `The window wall adds up to ${atWindow} and the door wall to ${atDoor}`;
+  const said = !wallsAgree ? `The room is drawn ${drawn} wide. The tape says ${tape} across. ${sums}.`
+    : tape === drawn ? `The walls add up: ${drawn} across.` : `The tape says ${tape} across, but both walls add up to ${atWindow}, so the room is drawn ${drawn} wide.`;
+  return { windowSum, doorSum, agrees: wallsAgree && tape === drawn, said, corner, widthOff: r.width - r.measuredWidth, depthOff: r.depth - r.measuredDepth };
 }
 
 export interface Box { x: number; z: number; w: number; d: number; rot: number }

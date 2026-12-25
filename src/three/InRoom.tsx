@@ -6,7 +6,7 @@ import { Line } from '@react-three/drei';
 import * as THREE from 'three';
 import { entryById, fromEntry } from '../model/catalog';
 import { baseY, ceilingH, corners, rad, wallFrame, wallPoint } from '../model/geom';
-import type { Obj, RoomSpec, Scenario, WallId } from '../model/types';
+import type { LightState, Obj, RoomSpec, Scenario, WallId } from '../model/types';
 import { anchor, spread, untangle } from '../place';
 import type { Rect } from '../place';
 import { activeOf, useStore } from '../store';
@@ -46,13 +46,18 @@ export function PlanCut({ on }: { on: boolean }) {
 
 export function OverlayView() {
   const o = useStore(s => s.overlay);
-  useEffect(() => { if (o && o.object.userData.material) o.object.userData.material.opacity = o.opacity; }, [o]);
+  useEffect(() => { if (o) o.material.opacity = o.opacity; }, [o]);
   return o ? <primitive object={o.object} position={[o.x, 0, o.z]} rotation-y={rad(o.rot)} scale={o.scale} userData={{ only: 'raster' }} /> : null;
 }
 
 const lampLike = (o: Obj) => o.kind === 'lamp' || o.kind === 'floorLamp' || o.props.model === 'astronaut';
 const lit = (o: Obj) => (o.props.model === 'astronaut' ? o.props.on !== false : !!o.props.on);
-const flip = (o: Obj) => useStore.getState().patchObj(o.id, {}, { on: !lit(o) });
+const looksLit = (o: Obj, light: LightState) => !light.studio && lit(o);
+function flip(o: Obj) {
+  const { design, editScene, patchObj } = useStore.getState(), { light } = activeOf(design), on = !looksLit(o, light);
+  if (light.studio) editScene(s => { s.light.studio = false; });
+  patchObj(o.id, {}, { on }, light.studio ? 'hand' : 'step');
+}
 
 export type PieceBody = ComponentType<{ o: Obj; bulb: Bulb }>;
 export const Piece = memo(function Piece({ o, y, room, bulb, tone, live, Body }: { o: Obj; y: number; room: RoomSpec; bulb: Bulb; tone: Tone | null; live: boolean; Body: PieceBody }) {
@@ -124,10 +129,10 @@ export function WallMark({ room }: { room: RoomSpec }) {
 
 export interface LampAt { id: string; on: boolean; label: string; icon: IconName; at: [number, number, number]; press: () => void }
 export function lampsOf(room: RoomSpec, sc: Scenario): LampAt[] {
-  const edit = useStore.getState().editScene, vines = sc.objects.filter(o => o.kind === 'vines'), strung = vines.some(o => o.props.lights), v = vines[0], on = !sc.light.studio;
+  const edit = useStore.getState().editScene, vines = sc.objects.filter(o => o.kind === 'vines'), strung = vines.some(o => o.props.lights), v = vines[0], fan = !sc.light.studio && sc.light.fan;
   return [
-    ...sc.objects.filter(lampLike).map(o => ({ id: o.id, at: [o.x, baseY(o, sc.objects) + o.h + 7, o.z] as LampAt['at'], on: on && lit(o), label: o.name, icon: 'bulb' as IconName, press: () => flip(o) })),
-    { id: 'fan', at: [room.width / 2, ceilingH(room) - room.fan.drop - 8, room.depth / 2], on: on && sc.light.fan, label: 'Fan lights', icon: 'fan', press: () => edit(s => { s.light.fan = !s.light.fan; s.light.studio = false; }) },
+    ...sc.objects.filter(lampLike).map(o => ({ id: o.id, at: [o.x, baseY(o, sc.objects) + o.h + 7, o.z] as LampAt['at'], on: looksLit(o, sc.light), label: o.name, icon: 'bulb' as IconName, press: () => flip(o) })),
+    { id: 'fan', at: [room.width / 2, ceilingH(room) - room.fan.drop - 8, room.depth / 2], on: fan, label: 'Fan lights', icon: 'fan', press: () => edit(s => { s.light.fan = !fan; s.light.studio = false; }) },
     ...(v?.wall ? [{ id: 'ivy', at: (([x, z]) => [x, v.v!, z])(wallPoint(room, v.wall, v.u!, 3)) as LampAt['at'], on: strung, label: 'Ivy light string', icon: 'bulb' as IconName, press: () => edit(s => { for (const o of s.objects) if (o.kind === 'vines') o.props = { ...o.props, lights: !strung }; }) }] : []),
   ];
 }

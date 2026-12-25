@@ -1,9 +1,9 @@
 import { useMemo, useRef } from 'react';
 import { Canvas, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { runChecks } from '../../model/checks';
+import { checksOf } from '../../model/checks';
 import { useStore } from '../../store';
-import { DeskCables } from '../Cables';
+import { DeskCables, usePlanAsDrawn } from '../Cables';
 import { dropTarget, floorEvents, missed, OverlayView, Pieces, PlanCut, Track, useSceneOf, WallMark } from '../InRoom';
 import { Measures } from '../Measures';
 import { Portraits } from '../Portraits';
@@ -21,11 +21,11 @@ function SeeOverlays() {
 }
 
 export function ClassicScene({ scenarioId, follow = false }: { scenarioId: string; follow?: boolean }) {
-  const { room, sc } = useSceneOf(scenarioId), mode = useStore(s => s.view.mode), plan = useStore(s => s.remote);
+  const { room, sc } = useSceneOf(scenarioId), mode = useStore(s => s.view.mode), plan = usePlanAsDrawn(sc);
   const vis = useRef<Vis>({ walls: { window: false, right: false, door: false, left: false }, ceiling: false });
   const lamps = sc.objects.filter(o => (o.kind === 'lamp' || o.kind === 'floorLamp') && o.props.on).length;
   const model = useMemo(() => lightModel(room, sc.light, lamps), [room, sc.light, lamps]);
-  const bad = useMemo(() => new Set(runChecks(room, sc).filter(c => c.level === 'fail').flatMap(c => c.ids || [])), [room, sc]);
+  const bad = useMemo(() => new Set(checksOf(room, sc).filter(c => c.level === 'fail').flatMap(c => c.ids || [])), [room, sc]);
   const live = !follow, floor = useMemo(() => floorEvents(room, live), [room, live]);
   return (
     <div className={`stage${follow ? ' other' : ''}`} {...dropTarget(live)}>

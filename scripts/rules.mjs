@@ -9,7 +9,8 @@ const isFunction = n => n.type === 'FunctionDeclaration' || n.type === 'Function
 const OUTSIDE_NOTES = [
   ...OWN_NOTES,
   ['src/three/Engine.tsx', "Three changes to the path tracer's shader", 'three-gpu-pathtracer 0.0.28 source text, patched at run time'],
-  ['src/three/Engine.tsx', 'An instanced mesh as one plain mesh', 'three-gpu-pathtracer reads no instance matrices'],
+  ['src/three/baked.ts', 'An instanced mesh as one plain mesh', 'three-gpu-pathtracer reads no instance matrices'],
+  ['src/three/baked.ts', 'One plain mesh for each colour, with a back', 'the preview material in a .usdz reads no vertex colours, and three writes no doubleSided'],
   ['src/three/Engine.tsx', "A projector's picture (the galaxy on the ceiling)", "three-gpu-pathtracer ignores a spot light's map"],
   ['src/three/Engine.tsx', "gives off that picture's average colour instead", "three-gpu-pathtracer ignores a spot light's map"],
   ['src/three/Engine.tsx', 'a coloured background would wipe the picture', 'three clears for a Color background even with autoClear off'],
@@ -52,6 +53,13 @@ const RULES = [
     node(n, parents) {
       if (n.type !== 'Literal' || typeof n.value !== 'string' || !/^(#[0-9a-f]{3,8}|rgba?\(.*)$/i.test(n.value)) return;
       if (parents.some(p => p.type === 'JSXAttribute' && p.name.name === 'style')) return 'Give this a class and a colour from :root in src/styles.css. A colour in a style attribute is only for showing something that has that colour, such as a paint swatch.';
+    },
+  },
+  {
+    id: 'one-checks-result',
+    applies: file => file.startsWith('src/') && !file.startsWith('src/model/'),
+    node(n) {
+      if (n.type === 'ImportSpecifier' && n.imported.name === 'runChecks') return 'Take the answer from checksOf(room, sc) in src/model/checks.ts, which keeps it for the room and layout it was worked out for. Three parts of the window each ran every check on every pointer move of a drag.';
     },
   },
   {
@@ -150,21 +158,32 @@ function isOrange(colour) {
   return hue >= ORANGE.from && hue <= ORANGE.to && saturation >= ORANGE.saturation;
 }
 const isShade = colour => { const rgb = rgbOf(colour); return !!rgb && (rgb.every(v => v === 0) || rgb.every(v => v === 255)); };
+function declarationsOf(css) {
+  const found = [], inside = [], blank = css.replace(/\/\*[\s\S]*?\*\//g, note => note.replace(/[^\n]/g, ' '));
+  let from = 0;
+  for (const { 0: mark, index } of blank.matchAll(/"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|\([^()]*\)|[{};]/g)) {
+    if (!/^[{};]$/.test(mark)) continue;
+    const said = blank.slice(from, index), declaration = said.trim();
+    if (mark === '{') inside.push(declaration);
+    else if (declaration) found.push({ declaration, at: from + said.indexOf(declaration), inside: [...inside] });
+    if (mark === '}') inside.pop();
+    from = index + 1;
+  }
+  return found;
+}
 function designTokens() {
   const file = 'src/styles.css', css = path.join(ROOT, file);
   if (!fs.existsSync(css)) return;
-  const text = fs.readFileSync(css, 'utf8'), ends = text.indexOf('\n}'), say = (at, what) => problems.add(`${file}:${text.slice(0, at).split('\n').length}  design-tokens  ${what}`);
-  let at = 0;
-  for (const line of text.split('\n')) {
-    const colours = line.match(COLOUR) || [];
-    if (at < ends) {
-      const name = line.match(/^\s*(--[\w-]+):/)?.[1];
+  const text = fs.readFileSync(css, 'utf8'), say = (at, what) => problems.add(`${file}:${text.slice(0, at).split('\n').length}  design-tokens  ${what}`);
+  for (const { declaration, at, inside } of declarationsOf(text)) {
+    const colours = declaration.match(COLOUR) || [];
+    if (inside.includes(':root')) {
+      const name = declaration.match(/^(--[\w-]+)\s*:/)?.[1];
       for (const c of colours) if (isOrange(c) && !WARM_ON_PURPOSE.has(name)) say(at, `${c} is orange, which the interface doesn’t use. Take a colour from :root.`);
-    } else if (!PAPER.test(line) && !/^\s+/.test(line.replace(/^\s{2}(?=[.@])/, '')) ) {
+    } else if (!inside.some(block => block.split(',').every(s => PAPER.test(s)))) {
       for (const c of colours) if (!isShade(c)) say(at, `${c} belongs in :root as a named colour. Outside it only white and black at some strength may be written out, so one edit changes a colour everywhere.`);
-      if (/font-size:\s*[\d.]|font:\s*(?:\d+\s+)?[\d.]+(?:px|rem|em)/.test(line)) say(at, 'Use a type size from :root: --big, --title, --body, --small, --tag or --typed. The interface keeps to those.');
+      if (/font-size:\s*[\d.]|font:\s*(?:\d+\s+)?[\d.]+(?:px|rem|em)/.test(declaration)) say(at, 'Use a type size from :root: --big, --title, --body, --small, --tag or --typed. The interface keeps to those.');
     }
-    at += line.length + 1;
   }
   const styled = sourceFiles('src').filter(f => f.endsWith('.tsx')).map(f => fs.readFileSync(path.join(ROOT, f), 'utf8')).join('\n');
   const defined = new Set([...text.matchAll(/(--[\w-]+)\s*:/g), ...styled.matchAll(/'(--[\w-]+)'/g)].map(m => m[1]));

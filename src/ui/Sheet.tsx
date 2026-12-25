@@ -1,13 +1,14 @@
 import { useMemo } from 'react';
 import { HOME } from '../home';
-import { runChecks } from '../model/checks';
+import { checksOf } from '../model/checks';
 import { aabb, corners, feet, inches, matOnFloor, money, openings } from '../model/geom';
 import { pickOf } from '../model/plan';
+import type { Line } from '../model/plan';
 import { paintOrder } from '../model/paints';
 import type { Obj, RoomSpec, Scenario } from '../model/types';
 import { WALL_NAME } from '../model/types';
 import { activeOf, useStore } from '../store';
-import { shut, useList } from './use';
+import { notOnTheirList, shut, useList } from './use';
 
 const FILL: Record<string, string> = { bed: '#e8e4da', rug: '#f3f1ec', standingDesk: '#ead9c2', desk: '#e2ddd6', chair: '#d9d9de', walkingPad: '#d2d2d6', nightstand: '#e0d6cc', dresser: '#e0d6cc', bookshelf: '#e0d6cc' };
 
@@ -53,12 +54,17 @@ export function Sheet() {
   const design = useStore(s => s.design), { then, loose, remote } = useList(), Foot = HOME.connector?.SheetFoot;
   const sc = activeOf(design), room = design.room;
   const floor = sc.objects.filter(o => !o.wall && !o.on), onTop = sc.objects.filter(o => !o.wall && o.on), walls = sc.objects.filter(o => o.wall);
-  const checks = useMemo(() => runChecks(room, sc).filter(c => c.level !== 'ok'), [room, sc]);
+  const checks = useMemo(() => checksOf(room, sc).filter(c => c.level !== 'ok'), [room, sc]);
   const order = useMemo(() => paintOrder(room, sc.paint), [room, sc.paint]);
   const today = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
-  const lines = [...then.items, ...loose].filter(l => l.stage !== 'have');
+  const [lines, others] = [then.items, loose].map(all => all.filter(l => l.stage !== 'have'));
   const WORD: Record<string, string> = { top: 'desktop', frame: 'frame', color: 'colour' };
   const ways = (item: string) => [...new Set(sc.objects.filter(o => o.slot === item).flatMap(o => Object.entries(o.props).filter(([k, v]) => /Name$/.test(k) && typeof v === 'string' && v).map(([k, v]) => `${WORD[k.replace(/Name$/, '')] || k.replace(/Name$/, '')}: ${v}`)))].join(', ');
+  const row = (l: Line) => { const o = pickOf(l); return (
+    <tr key={l.id}><td>{l.name}</td>
+      <td>{l.stage === 'bought' ? `Bought ${l.paid!.date}`.trim() : o ? (o.url ? <a href={o.url}>{o.title}</a> : o.title) : 'Nothing chosen: a guess'}{ways(l.id) && <span className="fine" style={{ display: 'block', margin: 0 }}>{ways(l.id)}</span>}</td>
+      <td>{l.stage === 'bought' ? '' : o ? o.store || '' : ''}</td><td className="r">{money(l.amount, true)}</td></tr>
+  ); };
   return (
     <div className="sheet-wrap" role="dialog" aria-modal="true" aria-label={`Printable sheet for ${sc.name}`}>
       <div className="sheet-bar noprint">
@@ -129,17 +135,23 @@ export function Sheet() {
             <table>
               <thead><tr><th>Item</th><th>This layout uses</th><th>Store</th><th className="r">{then.extras > 0 ? 'With tax and shipping' : 'Price'}</th></tr></thead>
               <tbody>
-                {lines.map(l => { const o = pickOf(l); return (
-                  <tr key={l.id}><td>{l.name}</td>
-                    <td>{l.stage === 'bought' ? `Bought ${l.paid!.date}`.trim() : o ? (o.url ? <a href={o.url}>{o.title}</a> : o.title) : 'Nothing chosen: a guess'}{ways(l.id) && <span className="fine" style={{ display: 'block', margin: 0 }}>{ways(l.id)}</span>}</td>
-                    <td>{l.stage === 'bought' ? '' : o ? o.store || '' : ''}</td><td className="r">{money(l.amount, true)}</td></tr>
-                ); })}
+                {lines.map(row)}
                 <tr className="total"><td colSpan={3}>Total{then.cap != null ? ` (cap ${money(then.cap)})` : ''}</td><td className="r">{money(then.expected, true)}</td></tr>
                 {then.bought > 0 && <tr><td colSpan={3}>Left to pay, after {money(then.bought, true)} already bought</td><td className="r">{money(then.remaining, true)}</td></tr>}
                 {Foot && <Foot then={then} />}
               </tbody>
             </table>
             <p className="fine">{remote ? `Counted the way ${HOME.connector!.name} counts it. ` : ''}Things you already have are left off.</p>
+          </>
+        )}
+        {others.length > 0 && (
+          <>
+            <h2>{notOnTheirList()}</h2>
+            <table>
+              <thead><tr><th>Item</th><th>This layout uses</th><th>Store</th><th className="r">Price</th></tr></thead>
+              <tbody>{others.map(row)}</tbody>
+            </table>
+            {lines.length > 0 && <p className="fine">These aren’t in the total.</p>}
           </>
         )}
       </div>

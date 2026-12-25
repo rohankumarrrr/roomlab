@@ -8,7 +8,7 @@ export function Likeness({ of, image, swatches = [], small }: { of: Sitter | nul
   const portrait = usePortrait(of || NOBODY), src = of && portrait ? portrait : image ? pictureOf(image) : null;
   return (
     <span className={`likeness${small ? ' small' : ''}`} aria-hidden="true">
-      {src ? <img src={src} alt="" loading="lazy" draggable={false} /> : swatches.length ? <span className="dress">{swatches.slice(0, 4).map((c, i) => <i key={i} style={{ background: c }} />)}</span> : <Ico name={of ? 'chair' : 'list'} />}
+      {src ? <img src={src} alt="" loading={src.startsWith('data:') ? undefined : 'lazy'} draggable={false} /> : swatches.length ? <span className="dress">{swatches.slice(0, 4).map((c, i) => <i key={i} style={{ background: c }} />)}</span> : <Ico name={of ? 'chair' : 'list'} />}
     </span>
   );
 }

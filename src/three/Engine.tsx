@@ -3,13 +3,13 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { N8AOPass } from 'n8ao';
 import { DenoiseMaterial, WebGLPathTracer } from 'three-gpu-pathtracer';
 import { FullScreenQuad } from 'three/examples/jsm/postprocessing/Pass.js';
 import { ceilingH } from '../model/geom';
 import type { RoomSpec } from '../model/types';
 import { useStore } from '../store';
+import { baked } from './baked';
 import { isKitGLSL, kitShapeGLSL } from './Lights';
 import { SKIN_FLAG } from './shared';
 import type { LightModel } from './Lights';
@@ -50,28 +50,6 @@ function adaptPathTracer(pt: WebGLPathTracer) {
   mat.fragmentShader = src;
   mat.userData.adapted = true;
   mat.needsUpdate = true;
-}
-
-/* An instanced mesh as one plain mesh, which is all the path tracer reads */
-function baked(inst: THREE.InstancedMesh): THREE.Mesh {
-  const parts: THREE.BufferGeometry[] = [], m = new THREE.Matrix4(), c = new THREE.Color();
-  for (let i = 0; i < inst.count; i++) {
-    const g = inst.geometry.clone();
-    inst.getMatrixAt(i, m); g.applyMatrix4(m);
-    if (inst.instanceColor) {
-      inst.getColorAt(i, c);
-      const n = g.getAttribute('position').count, col = new Float32Array(n * 3);
-      for (let k = 0; k < n; k++) col.set([c.r, c.g, c.b], k * 3);
-      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-    }
-    parts.push(g);
-  }
-  const mat = (inst.material as THREE.Material).clone();
-  if (inst.instanceColor) mat.vertexColors = true;
-  const mesh = new THREE.Mesh(parts.length ? mergeGeometries(parts) : new THREE.BufferGeometry(), mat);
-  for (const g of parts) g.dispose();
-  mesh.position.copy(inst.position); mesh.quaternion.copy(inst.quaternion); mesh.scale.copy(inst.scale);
-  return mesh;
 }
 
 const averages = new WeakMap<THREE.Texture, THREE.Color>();
@@ -116,14 +94,14 @@ function arrange(scene: THREE.Scene, vis: Vis): () => void {
   // gives off that picture's average colour instead: the right glow in the right place, without the stars
   const tinted: [THREE.SpotLight, THREE.Color][] = [];
   scene.traverse((o: any) => { if (o.isSpotLight && o.map && o.visible) { tinted.push([o, o.color.clone()]); o.color.multiply(averageOf(o.map)); } });
-  const env = scene.environment, bg = scene.background;
+  const env = scene.environment;
   scene.environment = null;
   scene.updateMatrixWorld(true);
   return () => {
     for (const [l, c] of tinted) l.color.copy(c);
     for (const [o, v] of was) o.visible = v;
     for (const m of extra) { m.removeFromParent(); m.geometry.dispose(); (m.material as THREE.Material).dispose(); }
-    scene.environment = env; scene.background = bg;
+    scene.environment = env;
   };
 }
 

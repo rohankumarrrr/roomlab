@@ -1,6 +1,7 @@
 import { Suspense, useEffect, useMemo, useRef, useSyncExternalStore } from 'react';
 import { createPortal, useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { hangsOnAWall } from '../model/catalog';
 import type { Obj } from '../model/types';
 import type { PieceBody } from './InRoom';
 
@@ -18,7 +19,7 @@ export function usePortrait(s: Sitter): string | null {
   return done.get(key) || null;
 }
 
-const BULB = { color: '#fff1dc', power: 0.9 }, HANGS = new Set(['art', 'wallShelf', 'mirror', 'vines']);
+const BULB = { color: '#fff1dc', power: 0.9 };
 const srgb = (v: number) => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.min(1, v) ** (1 / 2.4) - 0.055);
 
 function develop(gl: THREE.WebGLRenderer, rt: THREE.WebGLRenderTarget): string {
@@ -57,7 +58,7 @@ export function Portraits({ Body }: { Body: PieceBody }) {
     kit.scene.updateMatrixWorld(true);
     const ball = new THREE.Box3().setFromObject(body.current).getBoundingSphere(new THREE.Sphere());
     if (ball.radius > 0) {
-      const away = (ball.radius * 0.94) / Math.sin((kit.camera.fov * Math.PI) / 360), dir = HANGS.has(next[1].kind) ? new THREE.Vector3(0.35, 0.18, 1) : new THREE.Vector3(0.62, 0.5, 0.95);
+      const away = (ball.radius * 0.94) / Math.sin((kit.camera.fov * Math.PI) / 360), dir = hangsOnAWall(next[1].kind) ? new THREE.Vector3(0.35, 0.18, 1) : new THREE.Vector3(0.62, 0.5, 0.95);
       kit.camera.position.copy(ball.center).addScaledVector(dir.normalize(), away);
       kit.camera.lookAt(ball.center);
       const was = gl.getRenderTarget(), alpha = gl.getClearAlpha(), tone = new THREE.Color(), auto = gl.shadowMap.needsUpdate, clip = gl.clippingPlanes;

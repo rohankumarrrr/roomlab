@@ -1,4 +1,4 @@
-import { runChecks, toFix } from './checks';
+import { checksOf, partOf, runChecks, toFix } from './checks';
 import type { Check } from './checks';
 import { aabb, inches } from './geom';
 import type { Obj, RoomSpec, Scenario } from './types';
@@ -15,8 +15,9 @@ const shift = (id: string, dx: number, dz: number) => (objects: Obj[]) => { cons
 const after = (sc: Scenario, run: Fix['run']): Scenario => { const objects = sc.objects.map(o => ({ ...o })); run(objects); return { ...sc, objects }; };
 
 function mends(c: Check, room: RoomSpec, sc: Scenario, run: Fix['run']): boolean {
-  const was = new Set(toFix(runChecks(room, sc)).map(x => x.id)), now = toFix(runChecks(room, after(sc, run)));
-  return !now.some(x => x.id === c.id || !was.has(x.id));
+  const was = new Set(toFix(checksOf(room, sc)).map(x => x.id)), next = after(sc, run), own = partOf(c.id), walkway = (part: string) => part.startsWith('path-');
+  const wrong = (asked: (part: string) => boolean) => toFix(runChecks(room, next, asked)).some(x => x.id === c.id || !was.has(x.id));
+  return !wrong(part => part === own) && !wrong(part => part !== own && !walkway(part)) && !wrong(part => part !== own && walkway(part));
 }
 
 function raise(c: Check, room: RoomSpec, sc: Scenario): Fix | null {

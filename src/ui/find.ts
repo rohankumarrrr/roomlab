@@ -5,12 +5,13 @@ import type { Plan } from '../model/types';
 import type { Open } from '../shell';
 import { activeOf, useStore } from '../store';
 import { goHome } from '../three/framing';
+import { getGraphics } from '../three/graphics';
 import { addToRoom } from '../three/stage';
 import { saveDesign, takeModel, takePicture } from './files';
 import type { IconName } from './kit';
-import { act, open, shut } from './use';
+import { act, open, shut, whyNoRender } from './use';
 
-export interface Found { id: string; group: string; label: string; more?: string; icon: IconName; key?: string; also?: string; run(): void }
+export interface Found { id: string; group: string; label: string; more?: string; off?: string | null; icon: IconName; key?: string; also?: string; run(): void }
 const st = () => useStore.getState();
 const then = (run: () => void) => () => { shut(); run(); };
 
@@ -34,7 +35,7 @@ export function commands(): Found[] {
     { id: 'bare', group: 'Do', label: 'Hide the controls', icon: 'eye', key: '⌘B', also: 'just the room clean', run: () => act({ do: 'bare' }) },
     s.design.scenarios.length > 1 && { id: 'compare', group: 'Do', label: 'Compare two layouts', icon: 'split', also: 'side by side before after', run: () => compareWithNext() },
     { id: 'copy-layout', group: 'Do', label: `Copy “${sc.name}”`, icon: 'copy', also: 'new layout duplicate', run: then(() => s.addScenario(sc.id)) },
-    go('Render a clean picture', 'render', 'sparkle', 'path trace photo realistic'),
+    { ...go('Render a clean picture', 'render', 'sparkle', 'path trace photo realistic'), off: whyNoRender(s.view.mode, getGraphics(), sc.light.studio) },
     { id: 'picture', group: 'Do', label: 'Save a picture of this view', icon: 'camera', also: 'screenshot png export', run: then(() => takePicture(sc.name)) },
     go('Open the page to print', 'sheet', 'page', 'pdf sheet export plan'),
     { id: 'ar', group: 'Do', label: 'Save it for AR on an iPhone', icon: 'cube', also: 'usdz export real room', run: then(() => takeModel('usdz', sc.name, null)) },
@@ -57,9 +58,9 @@ export function switchTo(id: string) {
   const s = st();
   if (id === s.design.activeId) return;
   s.select([]);
-  s.edit(d => { d.activeId = id; }, 'none');
+  s.edit(d => { d.activeId = id; }, 'hand');
 }
-export function pickPiece(id: string) { act({ do: 'close' }); st().select([id]); }
+export function pickPiece(id: string) { act({ do: 'close' }); act({ do: 'compare', on: false }); st().select([id]); }
 
 export function everything(plan: Plan): Found[] {
   const s = st(), sc = activeOf(s.design);

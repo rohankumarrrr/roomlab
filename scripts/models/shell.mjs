@@ -23,10 +23,17 @@ const RULES = [
   ['what is open is one tray, one side panel, one pop-over or one full screen', s => !s.open || [isTray(s.open), isSide(s.open), isPop(s.open), ['sheet', 'render'].includes(s.open)].filter(Boolean).length === 1],
 ];
 
+function pressesHome(state, press = at => step(at, { do: 'escape' }), home = atHome) {
+  let at = state, presses = 0;
+  while (!home(at) && presses <= ESCAPES) { at = press(at); presses++; }
+  return presses;
+}
+if (pressesHome(ESCAPES + 1, left => left - 1, left => left === 0) <= ESCAPES || pressesHome(ESCAPES, left => left - 1, left => left === 0) > ESCAPES) throw new Error(`the count can’t tell ${ESCAPES} presses of Esc from ${ESCAPES + 1}`);
+
 const seen = new Map([[name(START), { state: START, path: [] }]]);
 const broken = [];
 const say = (rule, at, path) => { if (broken.length < 10) broken.push(`${rule}\n    in ${name(at)}\n    after ${path.map(a => a.what || a.to || a.do).join(' → ') || 'opening the app'}`); };
-let moves = 0, keys = 0;
+let moves = 0, keys = 0, most = 0;
 for (const { state, path } of seen.values()) {
   for (const [rule, holds] of RULES) if (!holds(state)) say(rule, state, path);
   for (const act of ACTS) {
@@ -35,9 +42,10 @@ for (const { state, path } of seen.values()) {
     if (!seen.has(id)) seen.set(id, { state: next, path: [...path, act] });
     if (tries(state) && !tries(next) && !['open', 'close', 'escape', 'view', 'letGo', 'compare', 'bare'].includes(act.do)) say('a try-out ends only when its tray closes', next, [...path, act]);
   }
-  let at = state, presses = 0;
-  while (!atHome(at) && presses <= ESCAPES) { const next = step(at, { do: 'escape' }); presses++; if (name(next) === name(at)) { say('Esc does nothing here', at, path); break; } at = next; }
-  if (!atHome(at)) say(`Esc ${ESCAPES} times does not get back to the room`, state, path);
+  if (!atHome(state) && name(step(state, { do: 'escape' })) === name(state)) say('Esc does nothing here', state, path);
+  const presses = pressesHome(state);
+  if (presses > ESCAPES) say(`Esc ${ESCAPES} times does not get back to the room`, state, path);
+  most = Math.max(most, presses);
   if (name(step(START, { do: 'escape' })) !== name(START)) say('Esc in the room changes something', START, []);
   for (const key of KEYS) for (const mods of MODS) {
     keys += 2;
@@ -49,4 +57,4 @@ for (const { state, path } of seen.values()) {
   }
 }
 if (broken.length) { console.error(`shell model: ${broken.length} broken\n  ${broken.join('\n  ')}`); process.exit(1); }
-console.log(`shell model: ${seen.size} states reached by ${moves} moves and ${keys} key presses: one thing open at most, ${ESCAPES} presses of Esc or fewer to the room, typing never sets off a shortcut`);
+console.log(`shell model: ${seen.size} states reached by ${moves} moves and ${keys} key presses: one thing open at most, ${most} presses of Esc or fewer to the room, typing never sets off a shortcut`);

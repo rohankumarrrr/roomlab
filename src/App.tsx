@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { HOME } from './home';
 import type { Shell } from './shell';
 import { command, isPop } from './shell';
-import { activeOf, shellOf, useShell, useStore } from './store';
+import { activeOf, shellOf, startSaving, tryAgain, useShell, useStore } from './store';
 import { reframe } from './three/framing';
 import { tracked } from './three/InRoom';
 import { Scene } from './three/Scene';
@@ -77,7 +77,7 @@ function Controls() {
   const s = useShell(), { win, u } = useWin(), sc = activeOf(useStore(z => z.design)), checks = useChecks(), cost = useCost(), note = useNote(), unsaved = useStore(z => z.unsaved), photo = useStore(z => !!z.view.photo && z.view.mode === 'walk'), photos = useStore(z => z.design.views.some(v => v.photo)), brief = useStore(z => z.brief), [wipe, setWipe] = useState(50);
   const [, faced] = useState(0);
   useEffect(() => { document.fonts.load(`500 14px ${FACE}`).then(() => faced(1), () => {}); }, []);
-  const placed = usePlace(win, s, { name: widthOf(sc.name), fit: steady(checks.word), cost: steady(cost.word), of: cost.of ? steady(cost.of) : 0 }, { note: note.any, stays: note.any && !note.notice, unsaved, photo, photos, brief });
+  const placed = usePlace(win, s, { name: widthOf(sc.name), fit: steady(checks.word), cost: steady(cost.word), of: cost.of ? steady(cost.of) : 0 }, { note: note.any, stays: note.any && !note.notice, two: note.two, unsaved, photo, photos, brief });
   useKeys(); useFocus(s); useOutside(s);
   useLayoutEffect(() => { const f = placed.frame; reframe({ s: f.s, x: f.x * u, y: f.y * u }); tracked.clear = placed.clear; tracked.u = u; }, [placed, u]);
   useLayoutEffect(() => { document.documentElement.style.setProperty('--wipe', `${wipe}%`); }, [wipe]);
@@ -103,11 +103,16 @@ function Controls() {
 }
 
 export function App() {
-  const loaded = useStore(s => s.loaded), load = useStore(s => s.load), design = useStore(s => s.design), compare = useStore(s => s.view.compare);
-  useEffect(() => { load(); }, [load]);
+  const loaded = useStore(s => s.loaded), unread = useStore(s => s.unread), design = useStore(s => s.design), compare = useStore(s => s.view.compare);
+  useEffect(startSaving, []);
   useEffect(() => HOME.connector?.start(), []);
   useSlowHint(loaded);
-  if (!loaded) return <div className="opening" role="status">Opening the room…</div>;
+  if (!loaded) return (
+    <div className="opening" role="status">
+      <p>{unread ? 'Your design can’t be read yet. Roomlab keeps trying, and changes nothing until it can.' : 'Opening the room…'}</p>
+      {unread && <button type="button" className="b pri" onClick={tryAgain}>Try again</button>}
+    </div>
+  );
   const sc = activeOf(design), other = design.scenarios.find(s => s.id === compare && s.id !== sc.id);
   return (
     <main className="app">

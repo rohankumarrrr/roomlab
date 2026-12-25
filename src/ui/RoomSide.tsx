@@ -1,6 +1,5 @@
 import { useState } from 'react';
 import { HOME } from '../home';
-import { asset } from '../io';
 import { eyeLevel, feet, inches, reconcile } from '../model/geom';
 import { compare, fitScan, parseRoomPlan, scanPieces } from '../model/scan';
 import type { Fit } from '../model/scan';
@@ -9,6 +8,8 @@ import { useStore } from '../store';
 import { loadOverlay } from '../three/exporters';
 import { Color, FileButton, Fold, Num, Slider, useFolds } from './kit';
 import { SidePanel } from './Panel';
+import { Photo } from './Photo';
+import { usePlaced } from './Placed';
 
 function RoomNum({ v, on, ...rest }: { v: number; on: (room: RoomSpec, v: number) => void } & Partial<Parameters<typeof Num>[0]>) {
   const edit = useStore(s => s.edit);
@@ -22,7 +23,7 @@ export function SizesPanel() {
   return (
     <SidePanel name="Sizes" title="The room’s sizes">
       <p className="m">Every layout shares these. The main ones can also be typed where they show on the plan.</p>
-      <p className={off ? 'look' : 'good'}>{off ? `The tape says ${inches(r.measuredWidth)} across, but both walls add up to ${inches(rec.windowSum)}, so the room is drawn ${inches(r.width)} wide.` : `The walls add up: ${inches(r.width)} across.`}</p>
+      <p className={rec.agrees ? 'good' : 'look'}>{rec.said}</p>
       <div>
       <Fold title="Room" summary={`${inches(r.width)} × ${inches(r.depth)}`} {...fold('room')}>
         <div className="kv">
@@ -82,12 +83,13 @@ export function SizesPanel() {
   );
 }
 
+const SIDE_PADDING = 32, BETWEEN_CARDS = 8, CARD_PADDING = 12, cardWide = (side: number) => (side - SIDE_PADDING - BETWEEN_CARDS) / 2 - CARD_PADDING;
 export function PhotosPanel() {
-  const views = useStore(s => s.design.views), photo = useStore(s => s.view.photo), goTo = useStore(s => s.goTo), act = useStore(s => s.act);
+  const { side } = usePlaced().parts, views = useStore(s => s.design.views), photo = useStore(s => s.view.photo), goTo = useStore(s => s.goTo), act = useStore(s => s.act);
   return (
     <SidePanel name="Photos" title="Stand where you took it">
       <p className="m">Each opens the room from that spot, with your photo beside it.</p>
-      <div className="shots">{views.map(v => <button key={v.id} type="button" className={`shotcard${photo && photo === v.photo ? ' lens' : ''}`} title={v.name} onClick={() => { act({ do: 'close' }); goTo(v); }}>{v.photo && <img src={asset(v.photo)} alt="" loading="lazy" />}<span className="el">{v.name}</span></button>)}</div>
+      <div className="shots">{views.map(v => <button key={v.id} type="button" className={`shotcard${photo && photo === v.photo ? ' lens' : ''}`} title={v.name} onClick={() => { act({ do: 'close' }); goTo(v); }}>{v.photo && <Photo of={v.photo} wide={cardWide(side ? side.w : 0)} alt="" lazy />}<span className="el">{v.name}</span></button>)}</div>
     </SidePanel>
   );
 }
@@ -141,7 +143,7 @@ export function ScanPanel() {
         <div className="box">
           <h3 className="h3">{overlay.name}</h3>
           <p className="m">Its shell is {inches(overlay.size[0])} × {inches(overlay.size[1])}, {inches(overlay.size[2])} high. The room is {inches(room.width)} × {inches(room.depth)}.</p>
-          <Slider label="See-through" value={overlay.opacity} min={0.1} max={0.9} step={0.05} show={v => `${Math.round(v * 100)}%`} onChange={v => patch({ opacity: v })} />
+          <Slider label="See-through" value={Math.round(100 - overlay.opacity * 100)} min={10} max={90} step={5} show={v => `${v}%`} onChange={v => patch({ opacity: (100 - v) / 100 })} />
           <div className="grid3">
             <Num pre="X" label="Across" value={overlay.x} onChange={v => patch({ x: v })} />
             <Num pre="Z" label="Back" value={overlay.z} onChange={v => patch({ z: v })} />

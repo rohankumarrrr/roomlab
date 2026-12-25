@@ -57,7 +57,7 @@ tried in every state at every window size, without a browser. [docs/design.md](d
 
 | Command | What it checks | Takes about |
 | --- | --- | --- |
-| `npm run check` | types, the rules in [AGENTS.md](AGENTS.md), and the models: where parts go, what's open, saving, the fixes Fit offers, and who may call the server | 10 seconds |
+| `npm run check` | types, the rules in [AGENTS.md](AGENTS.md), and the 12 models: where parts go, what's open, saving, opening damaged or older designs, the fixes Fit offers, list costs and walkways, undo and edits, desk cables, product sizes, and who may call the server | 20 seconds |
 | `npm run prove` | the same models at every window width from 320 to 2,560 px | 90 seconds |
 | `npm run check:window` | the app in Chrome: that each control works, then every state at nine sizes for overlaps, clipping, target size and contrast | 2 minutes |
 
